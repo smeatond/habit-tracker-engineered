@@ -1,0 +1,62 @@
+<form class="add-habit" @onsubmit="SubmitAsync">
+    <label for="new-habit-name">New habit</label>
+    <div class="add-habit-row">
+        <input id="new-habit-name"
+               type="text"
+               autocomplete="off"
+               value="@_name"
+               @oninput="OnInput"
+               aria-describedby="new-habit-count new-habit-error"
+               aria-invalid="@(ErrorMessage is null ? "false" : "true")" />
+        <button type="submit" disabled="@(Validation.Status != HabitNameStatus.Valid)">Add</button>
+    </div>
+    <p id="new-habit-count" class="count @(IsTooLong ? "count-over" : null)">@Length/@HabitName.MaxLength</p>
+    <p class="visually-hidden" aria-live="polite">@LengthAnnouncement</p>
+    <p id="new-habit-error" class="error" aria-live="polite">@ErrorMessage</p>
+</form>
+
+@code {
+    public const string DuplicateMessage = "You already have a habit with that name.";
+    public static readonly string TooLongMessage = $"Names can be at most {HabitName.MaxLength} characters.";
+
+    private string _name = "";
+    private bool _isDuplicate;
+
+    [Parameter, EditorRequired]
+    public Func<string, Task<AddHabitOutcome>> OnAdd { get; set; } = default!;
+
+    private HabitNameValidation Validation => HabitName.Validate(_name);
+
+    private int Length => Validation.TrimmedName.Length;
+
+    private bool IsTooLong => Validation.Status == HabitNameStatus.TooLong;
+
+    private string? LengthAnnouncement =>
+        Length >= HabitName.LengthWarningThreshold ? $"{Length} of {HabitName.MaxLength} characters" : null;
+
+    private string? ErrorMessage =>
+        _isDuplicate ? DuplicateMessage
+        : IsTooLong ? TooLongMessage
+        : null;
+
+    private void OnInput(ChangeEventArgs e)
+    {
+        _name = e.Value?.ToString() ?? "";
+        _isDuplicate = false;
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (Validation.Status != HabitNameStatus.Valid)
+        {
+            return;
+        }
+
+        var outcome = await OnAdd(_name);
+        if (outcome == AddHabitOutcome.Added)
+        {
+            _name = "";
+        }
+        _isDuplicate = outcome == AddHabitOutcome.Duplicate;
+    }
+}

@@ -1,0 +1,16 @@
+.empty-state {
+    padding: var(--space-4);
+    border: 2px dashed var(--color-border);
+    border-radius: var(--radius);
+    text-align: center;
+}
+
+h2 {
+    margin: 0 0 var(--space-1);
+    font-size: 1.125rem;
+}
+
+p {
+    margin: 0;
+    color: var(--color-text-muted);
+}

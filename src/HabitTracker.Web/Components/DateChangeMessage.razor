@@ -1,0 +1,29 @@
+@* The live region stays in the page so screen readers announce the message when it appears. *@
+<div class="date-change-region" role="status">
+    @if (Notice is { } notice)
+    {
+        <div class="date-change">
+            <p>@MessageFor(notice)</p>
+            <button type="button" @onclick="OnDismiss">Dismiss</button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public DateChangeNotice? Notice { get; set; }
+
+    [Parameter]
+    public EventCallback OnDismiss { get; set; }
+
+    private static string MessageFor(DateChangeNotice notice)
+    {
+        var shown = Format(notice.ShownDate);
+        var today = Format(notice.NewToday);
+        return notice.Saved
+            ? $"Saved for {shown}. It's now {today}."
+            : $"Not saved: {shown} can no longer be changed. It's now {today}.";
+    }
+
+    private static string Format(DateOnly day) => day.ToString(DisplayFormats.ShortDate, CultureInfo.CurrentCulture);
+}

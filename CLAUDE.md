@@ -28,11 +28,14 @@ src/
     Components/            # reusable components
     Pages/                 # routable pages
     Storage/               # IHabitStore + LocalStorageHabitStore. The ONLY code
-                           # that touches IJSRuntime/localStorage.
+                           # that touches localStorage.
+    Browser/               # Small wrappers over other browser features, each
+                           # behind an interface: tab visibility/focus events,
+                           # file download, file read for import.
     wwwroot/
 tests/
   HabitTracker.Domain.Tests/   # xUnit
-  HabitTracker.Web.Tests/      # bUnit + storage tests (with a fake IJSRuntime)
+  HabitTracker.Web.Tests/      # bUnit + storage/browser tests (with a fake IJSRuntime)
 docs/
 ```
 
@@ -49,6 +52,28 @@ docs/
    state it in your summary and propose an ADR.
 6. **No new NuGet packages** without asking first and justifying why.
 
+## Engineering principles
+- **KISS / YAGNI:** write for the next human reader. No new base classes,
+  factories or config layers for a single use.
+- **DRY:** reuse existing helpers before writing new ones; search the repo
+  first. If a change would duplicate logic, extract it, but only within the
+  scope of the task.
+- **SOLID:** one responsibility per class or method. Depend on interfaces
+  injected through the constructor, not concrete classes. Only inherit when the
+  subclass is fully substitutable; never throw `NotImplementedException` for
+  inherited members.
+- **Self-documenting code:** clear names over comments. Comments explain why,
+  never restate what.
+- No commented-out code (delete it; Git keeps history), debug output or
+  leftover TODOs in the final diff.
+- Handle errors explicitly. Never swallow exceptions or add empty catch blocks.
+- No magic numbers: use named constants with units (e.g. `MaxNameLength`,
+  `EditableWindowDays`).
+- NuGet lock files are enabled (`packages.lock.json`). When a package is
+  approved, commit the updated lock file with it.
+- Don't edit generated files or existing data-shape migrations; add a new
+  migration instead.
+
 ## C# conventions
 - Nullable reference types enabled. Warnings are errors.
 - Use `record` types for domain models; keep them immutable.
@@ -64,8 +89,12 @@ docs/
   and derive today's local `DateOnly` from it, so tests can control the date.
 - **Streak** = consecutive completed days ending today, or ending yesterday if
   today isn't completed yet. An uncompleted today does not break the streak.
-- **Completion rate** = completed days ÷ days since the habit was created
-  (inclusive), unless the spec says otherwise.
+- **Completion rate** = completed days ÷ active days before today, plus today
+  only if completed. Show "—" if the denominator is 0.
+- The week always starts on **Monday**. Hard-code it; never use
+  `CultureInfo.FirstDayOfWeek`.
+- Culture affects display only. Stored and exported dates always use
+  `yyyy-MM-dd` with `CultureInfo.InvariantCulture`.
 - Deleting a habit asks for confirmation and removes its history. (Change only
   via the spec.)
 - Users can toggle completion for today and backfill the past 7 days. No
@@ -79,7 +108,10 @@ docs/
 - Never lose user data silently. If stored data is corrupt, keep a backup copy
   and show an error. Never overwrite it.
 - Export/import as JSON must always work. Validate imports before saving.
-- Validate and trim habit names (1–50 chars).
+- Validate and trim habit names (1–50 chars). Trim removes whitespace and
+  zero-width (Unicode Cf) characters from both ends only; otherwise store the
+  name exactly as typed. Duplicate check: trimmed names compared with
+  `StringComparison.OrdinalIgnoreCase`, no other normalisation (ADR-0004).
 - Never render user text with `MarkupString`. Rely on Razor's default encoding.
 
 ## UI rules
@@ -111,7 +143,8 @@ A task is done only when:
 
 ## Never
 - Add a server project, API, database, analytics, tracking or any paid service
-- Use `IJSRuntime` or localStorage outside `Storage/`
+- Use `IJSRuntime` outside `Storage/` and `Browser/`, or localStorage outside `Storage/`
+- Add a new kind of browser feature to `Browser/` without an ADR
 - Put business logic in `.razor` files
 - Mark a task done with failing or skipped tests
 - Silently change behaviour defined in the spec

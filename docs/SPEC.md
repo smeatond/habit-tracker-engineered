@@ -11,7 +11,7 @@ desktop, with no backend and $0 ongoing cost.
 | Term | Meaning |
 |---|---|
 | Day | The device's local calendar date (`DateOnly`). |
-| Today | The current local date. Re-checked when the app regains focus. |
+| Today | The current local date. Re-checked when the app regains focus or the user interacts. |
 | Week | Monday to Sunday. |
 | Editable window | Today and the 7 days before it. Days in this window can be toggled. |
 | Active day | A day on or after the habit's creation date and not in the future. |
@@ -50,28 +50,34 @@ charts beyond what's described below.
 **As a** user **I want to** add a habit **so that** I can start tracking it.
 
 - **AC1:** Given I'm on the Today view, when I enter "Read 10 pages" and press Add (or Enter), then the habit appears in the list and the input clears.
-- **AC2:** Given I enter a name with leading or trailing spaces, then it's saved trimmed.
-- **AC3:** Given the name is empty or only spaces, then Add is disabled and nothing is created.
-- **AC4:** Given the name is longer than 50 characters, then I can't enter more than 50 and I see a character count.
-- **AC5:** Given a habit "Read" exists, when I add "  read ", then it isn't created and I see "You already have a habit with that name."
-- **AC6:** A new habit's creation date is today.
+- **AC2:** Given I enter a name with leading or trailing spaces or invisible zero-width characters, then it's saved trimmed: whitespace and invisible zero-width characters (Unicode category Cf, e.g. U+200B) removed from both ends. Characters inside the name are kept.
+- **AC3:** Given the name is empty, only spaces, or has no visible characters (e.g. only zero-width characters), then Add is disabled and nothing is created.
+- **AC4:** A character count (e.g. "12/50") is always visible. Given the name is longer than 50 characters, then nothing I type or paste is cut off, the count shows I'm over the limit, Add is disabled, and I see a message that names can be at most 50 characters. The count is announced to screen readers only when I'm near the limit (40 or more characters) or over it.
+- **AC5:** Given a habit "Read" exists, when I press Add with "  read ", then it isn't created and I see "You already have a habit with that name." The message clears when I edit the name. Duplicates are found by comparing trimmed names (as in AC2) with ordinal, case-insensitive comparison (`StringComparison.OrdinalIgnoreCase`), with no other normalisation, so the result doesn't depend on the device's language. Names are stored and shown exactly as typed, apart from that trimming.
+    - "Read" vs "read" → duplicate.
+    - "Read" vs " Read " → duplicate.
+    - "Read" vs "Read 10" → not a duplicate.
+    - "Read" vs "\u200BRead" (zero-width space before it) → duplicate.
+- **AC6:** A new habit's creation date is today (the current date, even if the screen still shows an earlier date; the view then refreshes to the new today).
 
 ## US-02: Today view
 **As a** user **I want to** see today's habits at a glance **so that** I know what's left to do.
 
 - **AC1:** Given I have habits, then the Today view shows today's date and each habit with its completion state for today.
-- **AC2:** Given I have no habits, then I see an empty state explaining how to add one, with the input focused.
-- **AC3:** Given I have 5 habits and 3 are completed today, then I see "3 of 5 done".
+- **AC2:** Given I have no habits, then I see an empty state explaining how to add one, with the add-habit input clearly visible and labelled. The input is not auto-focused (avoids the mobile keyboard covering the explanation, and is better for screen readers).
+- **AC3:** Given I have 5 habits and 3 are completed today, then I see "3 of 5 done". Only habits active on the date shown are counted, so a habit that can't be toggled yet (US-03 AC7) isn't included in the total.
 - **AC4:** Habits are listed in the order they were created.
-- **AC5:** Given the app is open past midnight, when it regains focus or I interact with it, then "today" updates to the new date.
+- **AC5:** Given the app is open past midnight, then "today" is re-checked when the app regains focus or I interact with it, and updates to the new date.
 
 ## US-03: Mark a habit complete today
 **As a** user **I want to** tick off a habit **so that** my progress is recorded.
 
-- **AC1:** Given "Read" isn't completed today, when I tap it, then it shows as completed (not by colour alone) and the progress count updates.
+- **AC1:** Given "Read" isn't completed today, when I tap it, then it shows as completed (not by colour alone) and the progress count updates (announced politely to screen readers).
 - **AC2:** Given "Read" is completed today, when I tap it again, then it is un-completed.
 - **AC3:** The toggle works with mouse, touch and keyboard (Space/Enter), and screen readers announce its state.
 - **AC4:** The tap target is at least 44×44px.
+- **AC6:** Given the screen shows Thu 3 Dec and the date has changed to Fri 4 Dec without the view refreshing, when I tap a habit, then the tap applies to the date shown on screen (Thu 3 Dec), the view then refreshes to the new today, and I see the message "Saved for Thu 3 Dec. It's now Fri 4 Dec." If the date shown is no longer in the editable window, the tap is ignored, the view refreshes to the new today, and the message says the change wasn't saved. The message is announced politely to screen readers and stays until my next action or until I dismiss it (no timer). (Covered by tests using `TimeProvider`.)
+- **AC7:** Given the device's clock or time zone moves today to before a habit's creation date, then the habit is still listed but today can't be toggled for it (Decision 3). No special message. Likewise, if the date shown is later than the real today when I tap, the tap isn't saved and the view refreshes to today with no message.
 
 ## US-04: Data persists
 **As a** user **I want** my habits and completions saved **so that** I don't lose them when I close the browser.
@@ -97,14 +103,16 @@ charts beyond what's described below.
 - **AC2:** Each cell shows one of: completed, missed, today (not yet done), future, or before the habit was created. Each state is distinguishable without colour.
 - **AC3:** Each habit row shows "X of Y" where Y is the number of active days so far this week.
 - **AC4:** The week shows an overall completion percentage across all habits for active days so far.
-- **AC5:** On a 375px screen, the grid fits without horizontal scrolling (habit names may be truncated with the full name available).
+- **AC5:** On narrow screens, each habit's name sits on its own line above its 7 day cells. At 375px there is no truncation and no horizontal scrolling, and every cell keeps a 44×44px tap target.
 
 ## US-07: Backfill a missed day
 **As a** user **I want to** tick a day I forgot **so that** my record is accurate.
 
 - **AC1:** Given a day is in the editable window and is an active day, when I tap its cell, then it toggles completed and all stats update.
-- **AC2:** Given a day is outside the editable window, then its cell isn't interactive.
+- **AC2:** Given a day is outside the editable window, then its cell isn't interactive. (This applies in History only: every day of the current week is always inside the editable window.)
 - **AC3:** Future days and days before the habit's creation can't be toggled.
+
+> **Note:** Until slice 5 (History), backfill is only reachable for days in the current week. Editable days from the previous week can't be reached from the week view.
 
 ## US-08: History
 **As a** user **I want to** look back over a habit's past **so that** I can see my long-term pattern.
@@ -124,7 +132,7 @@ For each habit, show:
     - Completed Mon–Wed, missed Thu, today Fri (not done) → 0.
 - **AC2, Longest streak:** the longest run of consecutive completed days ever.
 - **AC3, Completion rate:** completed days ÷ active days before today, plus today if completed. Shown as a whole-number percent (rounded to nearest). If the denominator is 0 (created today, not done), show "—".
-    - Created 10 days ago (today is day 10), completed 6 of the previous 9 days, today not done → 6/9 = 67%.
+    - Created 9 days ago (today is day 10), completed 6 of the previous 9 days, today not done → 6/9 = 67%.
 - **AC4, Total completions:** total completed days.
 - **AC5:** Stats update immediately after any toggle or backfill.
 - **AC6:** Streaks are correct across month and year boundaries and leap days (covered by tests).

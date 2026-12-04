@@ -1,0 +1,6 @@
+<p class="progress" role="status">@Progress.Done of @Progress.Total done</p>
+
+@code {
+    [Parameter, EditorRequired]
+    public DailyProgress Progress { get; set; } = default!;
+}
