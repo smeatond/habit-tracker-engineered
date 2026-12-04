@@ -56,8 +56,8 @@ docs/
    summary instead.
 8. **Don't invent APIs.** Check that a method, package or config key exists in
    this repo or its pinned package versions before using it.
-9. **Branches.** Never commit directly to `main`; work on a branch per slice or
-   change. Commit and push only when asked.
+9. **Branches.** Work on a branch per slice or change. Commit to `main` only
+   when asked. Commit and push only when asked.
 10. **Keep this file accurate.** If a change makes anything here wrong (project
     layout, commands, rules), update it in the same change and say so in your
     summary. Never relax a rule without being asked.
