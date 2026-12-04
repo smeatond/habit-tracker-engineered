@@ -88,27 +88,28 @@ public class DeleteHabitButtonTests : BunitContext
     public void Cancel_closes_without_deleting_and_returns_focus_to_the_delete_button()
     {
         var cut = RenderFor("Read");
+        var deleteButton = RefId(cut.Find("button.delete"));
         cut.Find("button.delete").Click();
-        var cancelButton = RefId(cut.Find("dialog button.cancel"));
 
         ClickDialogButton(cut, "Cancel");
 
         Assert.Equal(0, _confirmations);
         Assert.Empty(cut.FindAll("dialog"));
-        // One focus call, not to anything in the dialog: the only other target is the Delete button's @ref.
-        Assert.NotEqual(cancelButton, FocusedElement().Id);
+        Assert.Equal(deleteButton, FocusedElement().Id);
     }
 
     [Fact]
-    public void Escape_closes_without_deleting()
+    public void Escape_closes_without_deleting_and_returns_focus_to_the_delete_button()
     {
         var cut = RenderFor("Read");
+        var deleteButton = RefId(cut.Find("button.delete"));
         cut.Find("button.delete").Click();
 
         cut.Find("dialog").TriggerEvent("oncancel", EventArgs.Empty);
 
         Assert.Equal(0, _confirmations);
         Assert.Empty(cut.FindAll("dialog"));
+        Assert.Equal(deleteButton, FocusedElement().Id);
     }
 
     [Fact]
@@ -138,12 +139,13 @@ public class DeleteHabitButtonTests : BunitContext
     {
         _dialog.Succeeds = false;
         var cut = RenderFor("Read");
+        var deleteButton = RefId(cut.Find("button.delete"));
 
         cut.Find("button.delete").Click();
 
         var dialog = cut.Find("dialog");
         Assert.True(dialog.HasAttribute("open"));
-        // Showing the modal is followed by one focus call, and this path never focuses the Delete button.
-        Assert.NotEqual(default, FocusedElement());
+        // The Cancel button's id isn't in the markup by now, but the only other focus target is the Delete button.
+        Assert.NotEqual(deleteButton, FocusedElement().Id);
     }
 }

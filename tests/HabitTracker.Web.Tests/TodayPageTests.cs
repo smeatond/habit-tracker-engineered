@@ -330,6 +330,25 @@ public class TodayPageTests : BunitContext
     }
 
     [Fact]
+    public void Deleting_a_habit_with_the_same_name_again_is_announced_again()
+    {
+        // The in-memory store saves without yielding, like a session where storage is unavailable.
+        var cut = RenderWithHabits("Read", "Run");
+        StartEditing(cut);
+        Delete(cut, "Read");
+        cut.Find("input").Input("Read");
+        cut.Find("form").Submit();
+        var announcements = new List<string>();
+        cut.OnMarkupUpdated += (_, _) => announcements.Add(cut.Find(".delete-announcement").TextContent);
+
+        Delete(cut, "Read");
+
+        // A live region only speaks when its text changes, so it must be emptied before the same message.
+        Assert.Contains("", announcements);
+        Assert.Equal("Deleted “Read”.", announcements[^1]);
+    }
+
+    [Fact]
     public void Cancelling_a_delete_changes_nothing()
     {
         var cut = RenderWithHabits("Read", "Run");

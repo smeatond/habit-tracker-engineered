@@ -80,6 +80,10 @@ else
     // The deleted row and its button are gone, so move focus to the list, or to the page if the list is gone too.
     private async Task DeleteAsync(Habit habit)
     {
+        // A live region only speaks when its text changes, so render it empty before repeating a message.
+        // The yield makes that render happen even when the save completes without yielding.
+        _deleteAnnouncement = "";
+        await Task.Yield();
         await Tracker.DeleteHabitAsync(habit.Id);
         _deleteAnnouncement = $"Deleted “{habit.Name}”.";
         _isEditing = _isEditing && Tracker.Log.Habits.Count > 0;
