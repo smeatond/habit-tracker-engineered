@@ -1,17 +1,35 @@
 export function start(dotNetRef) {
-    const notify = () => {
-        if (document.visibilityState === "visible") {
+    // Returning to the tab usually fires both visibilitychange and focus; notify .NET once.
+    let wasAway = false;
+
+    const markAway = () => {
+        wasAway = true;
+    };
+
+    const notifyIfBack = () => {
+        if (wasAway && document.visibilityState === "visible") {
+            wasAway = false;
             dotNetRef.invokeMethodAsync("OnFocusRegained");
         }
     };
 
-    document.addEventListener("visibilitychange", notify);
-    window.addEventListener("focus", notify);
+    const onVisibilityChange = () => {
+        if (document.visibilityState === "hidden") {
+            markAway();
+        } else {
+            notifyIfBack();
+        }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("blur", markAway);
+    window.addEventListener("focus", notifyIfBack);
 
     return {
         stop() {
-            document.removeEventListener("visibilitychange", notify);
-            window.removeEventListener("focus", notify);
+            document.removeEventListener("visibilitychange", onVisibilityChange);
+            window.removeEventListener("blur", markAway);
+            window.removeEventListener("focus", notifyIfBack);
         }
     };
 }

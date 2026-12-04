@@ -21,9 +21,9 @@ public static class HabitName
 
     public static HabitNameValidation Validate(string name)
     {
-        var trimmed = name.Trim();
+        var trimmed = Trim(name);
 
-        var status = !HasVisibleCharacter(trimmed) ? HabitNameStatus.Empty
+        var status = trimmed.Length == 0 ? HabitNameStatus.Empty
             : trimmed.Length > MaxLength ? HabitNameStatus.TooLong
             : HabitNameStatus.Valid;
 
@@ -32,10 +32,25 @@ public static class HabitName
 
     /// <summary>Ordinal so the result never depends on the device's language (ADR-0004).</summary>
     public static bool IsSameName(string first, string second) =>
-        string.Equals(first.Trim(), second.Trim(), StringComparison.OrdinalIgnoreCase);
+        string.Equals(Trim(first), Trim(second), StringComparison.OrdinalIgnoreCase);
 
-    // Trim() leaves zero-width characters (Unicode category Cf) in place, so a name
-    // made only of those would look blank.
-    private static bool HasVisibleCharacter(string name) =>
-        name.Any(c => !char.IsWhiteSpace(c) && char.GetUnicodeCategory(c) != UnicodeCategory.Format);
+    // string.Trim() keeps zero-width characters (Unicode category Cf), which are invisible
+    // and often pasted from web pages, so "\u200BRead" would otherwise look like "Read" but not match it.
+    private static string Trim(string name)
+    {
+        var start = 0;
+        var end = name.Length;
+        while (start < end && IsInvisibleEdge(name[start]))
+        {
+            start++;
+        }
+        while (end > start && IsInvisibleEdge(name[end - 1]))
+        {
+            end--;
+        }
+        return name[start..end];
+    }
+
+    private static bool IsInvisibleEdge(char c) =>
+        char.IsWhiteSpace(c) || char.GetUnicodeCategory(c) == UnicodeCategory.Format;
 }

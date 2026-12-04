@@ -19,17 +19,37 @@ public class HabitNameTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    [InlineData("​")]
-    [InlineData(" ​‌‍﻿ ")]
+    [InlineData("\u200B")]
+    [InlineData(" \u200B\u200C\u200D\uFEFF ")]
     public void Names_with_no_visible_characters_are_empty(string input)
     {
         Assert.Equal(HabitNameStatus.Empty, HabitName.Validate(input).Status);
     }
 
-    [Fact]
-    public void A_zero_width_character_next_to_visible_text_is_allowed()
+    [Theory]
+    [InlineData("\u200BRead", "Read")]
+    [InlineData("Read\u200B ", "Read")]
+    [InlineData(" \uFEFF\u200D Read 10 \u200C", "Read 10")]
+    public void Invisible_zero_width_characters_are_trimmed_from_both_ends(string input, string expected)
     {
-        Assert.Equal(HabitNameStatus.Valid, HabitName.Validate("​Read").Status);
+        var result = HabitName.Validate(input);
+
+        Assert.Equal(HabitNameStatus.Valid, result.Status);
+        Assert.Equal(expected, result.TrimmedName);
+    }
+
+    [Fact]
+    public void Zero_width_characters_inside_a_name_are_kept()
+    {
+        Assert.Equal("Re\u200Bad", HabitName.Validate("Re\u200Bad").TrimmedName);
+    }
+
+    [Fact]
+    public void Length_is_measured_after_trimming_zero_width_characters()
+    {
+        var name = "\u200B" + new string('a', HabitName.MaxLength) + "\u200B";
+
+        Assert.Equal(HabitNameStatus.Valid, HabitName.Validate(name).Status);
     }
 
     [Fact]
@@ -63,6 +83,8 @@ public class HabitNameTests
     [InlineData("Read", "read", true)]
     [InlineData("Read", " Read ", true)]
     [InlineData("Read", "Read 10", false)]
+    [InlineData("Read", "\u200BRead", true)]
+    [InlineData("Read", "Re\u200Bad", false)]
     [InlineData("ı", "I", false)] // Turkish dotless i is not the same letter under ordinal comparison
     public void Duplicates_are_compared_trimmed_and_ordinal_ignore_case(string existing, string candidate, bool expected)
     {

@@ -202,6 +202,16 @@ public class HabitLogTests
     }
 
     [Fact]
+    public void Progress_only_counts_habits_active_on_that_day()
+    {
+        var log = LogWith("Read");
+        log = log.AddHabit("Run", Today.AddDays(1)).Log;
+
+        Assert.Equal(new DailyProgress(Done: 0, Total: 1), log.ProgressOn(Today));
+        Assert.Equal(new DailyProgress(Done: 0, Total: 0), log.ProgressOn(Today.AddDays(-1)));
+    }
+
+    [Fact]
     public void Progress_for_an_empty_log_is_zero_of_zero()
     {
         Assert.Equal(new DailyProgress(Done: 0, Total: 0), HabitLog.Empty.ProgressOn(Today));

@@ -168,6 +168,33 @@ public class HabitTrackerServiceTests
     }
 
     [Fact]
+    public async Task Regaining_focus_on_a_later_day_clears_an_out_of_date_notice()
+    {
+        await _service.InitializeAsync();
+        var habit = await AddHabitAsync("Read");
+        _time.SetMiddayOn(Friday);
+        await _service.ToggleAsync(habit.Id);
+        _time.SetMiddayOn(Friday.AddDays(1));
+
+        _focusEvents.RaiseFocusRegained();
+
+        Assert.Null(_service.Notice);
+    }
+
+    [Fact]
+    public async Task Regaining_focus_on_the_same_day_keeps_the_notice()
+    {
+        await _service.InitializeAsync();
+        var habit = await AddHabitAsync("Read");
+        _time.SetMiddayOn(Friday);
+        await _service.ToggleAsync(habit.Id);
+
+        _focusEvents.RaiseFocusRegained();
+
+        Assert.NotNull(_service.Notice);
+    }
+
+    [Fact]
     public async Task Regaining_focus_on_the_same_day_changes_nothing()
     {
         await _service.InitializeAsync();

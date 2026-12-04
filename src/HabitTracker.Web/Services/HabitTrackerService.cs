@@ -96,6 +96,7 @@ public sealed class HabitTrackerService(IHabitStore store, TimeProvider timeProv
         }
 
         DisplayedDate = today;
+        Notice = null; // Its "It's now ..." date is out of date.
         Changed?.Invoke();
     }
 }

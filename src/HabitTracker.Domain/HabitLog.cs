@@ -82,8 +82,12 @@ public sealed record HabitLog
 
     public bool IsCompleted(HabitId habitId, DateOnly day) => _completions.Contains(new Completion(habitId, day));
 
-    public DailyProgress ProgressOn(DateOnly day) =>
-        new(Habits.Count(h => IsCompleted(h.Id, day)), Habits.Count);
+    /// <summary>Only habits active on <paramref name="day"/> count, so the total is always achievable.</summary>
+    public DailyProgress ProgressOn(DateOnly day)
+    {
+        var active = _habits.Where(h => h.IsActiveOn(day)).ToList();
+        return new DailyProgress(active.Count(h => IsCompleted(h.Id, day)), active.Count);
+    }
 
     private static bool IsInEditableWindow(DateOnly day, DateOnly today) =>
         day <= today && day >= today.AddDays(-EditableWindowDays);

@@ -149,4 +149,28 @@ public class TodayPageTests : BunitContext
         Assert.Empty(cut.FindAll(".date-change"));
         Assert.Single(cut.FindAll(".date-change-region[role=status]"));
     }
+
+    [Fact]
+    public void Dismissing_the_message_moves_focus_to_the_heading()
+    {
+        var cut = RenderWithHabits("Read");
+        _time.SetMiddayOn(Friday);
+        Tap(cut, "Read");
+
+        cut.Find(".date-change button").Click();
+
+        // Dismiss is the page's only focus call, and its target is the h1's @ref.
+        JSInterop.VerifyFocusAsyncInvoke();
+    }
+
+    [Fact]
+    public void Progress_does_not_count_a_habit_that_is_not_active_yet()
+    {
+        var cut = RenderWithHabits("Read");
+        _time.SetMiddayOn(Thursday.AddDays(-1));
+
+        _focusEvents.RaiseFocusRegained();
+
+        cut.WaitForAssertion(() => Assert.Equal("0 of 0 done", cut.Find(".progress").TextContent));
+    }
 }

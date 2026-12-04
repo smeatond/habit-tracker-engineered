@@ -5,13 +5,13 @@
 <PageTitle>Today · Habit Tracker</PageTitle>
 
 <header class="today-header">
-    <h1 tabindex="-1">Today</h1>
+    <h1 tabindex="-1" @ref="_heading">Today</h1>
     <p class="date">
         <time datetime="@Tracker.DisplayedDate.ToString(DisplayFormats.IsoDate, CultureInfo.InvariantCulture)">@Tracker.DisplayedDate.ToLongDateString()</time>
     </p>
 </header>
 
-<DateChangeMessage Notice="Tracker.Notice" OnDismiss="Tracker.DismissNotice" />
+<DateChangeMessage Notice="Tracker.Notice" OnDismiss="DismissNoticeAsync" />
 
 <AddHabitForm OnAdd="Tracker.AddHabitAsync" />
 
@@ -41,10 +41,19 @@ else
 }
 
 @code {
+    private ElementReference _heading;
+
     protected override async Task OnInitializedAsync()
     {
         Tracker.Changed += OnTrackerChanged;
         await Tracker.InitializeAsync();
+    }
+
+    // The Dismiss button disappears, so move focus somewhere predictable instead of the top of the page.
+    private async Task DismissNoticeAsync()
+    {
+        Tracker.DismissNotice();
+        await _heading.FocusAsync();
     }
 
     private void OnTrackerChanged() => InvokeAsync(StateHasChanged);

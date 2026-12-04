@@ -31,7 +31,7 @@ public class AddHabitFormTests : BunitContext
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    [InlineData("​")]
+    [InlineData("\u200B")]
     public void Add_is_disabled_when_the_name_has_no_visible_characters(string name)
     {
         var cut = RenderForm();

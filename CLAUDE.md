@@ -108,9 +108,10 @@ docs/
 - Never lose user data silently. If stored data is corrupt, keep a backup copy
   and show an error. Never overwrite it.
 - Export/import as JSON must always work. Validate imports before saving.
-- Validate and trim habit names (1–50 chars). Store them exactly as typed,
-  trimmed at both ends only. Duplicate check: trimmed names compared with
-  `StringComparison.OrdinalIgnoreCase`, no other normalisation.
+- Validate and trim habit names (1–50 chars). Trim removes whitespace and
+  zero-width (Unicode Cf) characters from both ends only; otherwise store the
+  name exactly as typed. Duplicate check: trimmed names compared with
+  `StringComparison.OrdinalIgnoreCase`, no other normalisation (ADR-0004).
 - Never render user text with `MarkupString`. Rely on Razor's default encoding.
 
 ## UI rules

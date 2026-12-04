@@ -50,13 +50,14 @@ charts beyond what's described below.
 **As a** user **I want to** add a habit **so that** I can start tracking it.
 
 - **AC1:** Given I'm on the Today view, when I enter "Read 10 pages" and press Add (or Enter), then the habit appears in the list and the input clears.
-- **AC2:** Given I enter a name with leading or trailing spaces, then it's saved trimmed.
+- **AC2:** Given I enter a name with leading or trailing spaces or invisible zero-width characters, then it's saved trimmed: whitespace and invisible zero-width characters (Unicode category Cf, e.g. U+200B) removed from both ends. Characters inside the name are kept.
 - **AC3:** Given the name is empty, only spaces, or has no visible characters (e.g. only zero-width characters), then Add is disabled and nothing is created.
 - **AC4:** A character count (e.g. "12/50") is always visible. Given the name is longer than 50 characters, then nothing I type or paste is cut off, the count shows I'm over the limit, Add is disabled, and I see a message that names can be at most 50 characters. The count is announced to screen readers only when I'm near the limit (40 or more characters) or over it.
-- **AC5:** Given a habit "Read" exists, when I press Add with "  read ", then it isn't created and I see "You already have a habit with that name." The message clears when I edit the name. Duplicates are found by comparing trimmed names with ordinal, case-insensitive comparison (`StringComparison.OrdinalIgnoreCase`), with no other normalisation, so the result doesn't depend on the device's language. Names are stored and shown exactly as typed, trimmed at both ends only.
+- **AC5:** Given a habit "Read" exists, when I press Add with "  read ", then it isn't created and I see "You already have a habit with that name." The message clears when I edit the name. Duplicates are found by comparing trimmed names (as in AC2) with ordinal, case-insensitive comparison (`StringComparison.OrdinalIgnoreCase`), with no other normalisation, so the result doesn't depend on the device's language. Names are stored and shown exactly as typed, apart from that trimming.
     - "Read" vs "read" → duplicate.
     - "Read" vs " Read " → duplicate.
     - "Read" vs "Read 10" → not a duplicate.
+    - "Read" vs "\u200BRead" (zero-width space before it) → duplicate.
 - **AC6:** A new habit's creation date is today (the current date, even if the screen still shows an earlier date; the view then refreshes to the new today).
 
 ## US-02: Today view
@@ -64,7 +65,7 @@ charts beyond what's described below.
 
 - **AC1:** Given I have habits, then the Today view shows today's date and each habit with its completion state for today.
 - **AC2:** Given I have no habits, then I see an empty state explaining how to add one, with the add-habit input clearly visible and labelled. The input is not auto-focused (avoids the mobile keyboard covering the explanation, and is better for screen readers).
-- **AC3:** Given I have 5 habits and 3 are completed today, then I see "3 of 5 done".
+- **AC3:** Given I have 5 habits and 3 are completed today, then I see "3 of 5 done". Only habits active on the date shown are counted, so a habit that can't be toggled yet (US-03 AC7) isn't included in the total.
 - **AC4:** Habits are listed in the order they were created.
 - **AC5:** Given the app is open past midnight, then "today" is re-checked when the app regains focus or I interact with it, and updates to the new date.
 
