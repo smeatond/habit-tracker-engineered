@@ -1,8 +1,9 @@
 using HabitTracker.Domain;
+using HabitTracker.Web.Storage;
 
-namespace HabitTracker.Web.Storage;
+namespace HabitTracker.Web.Tests;
 
-/// <summary>Keeps data for the current session only. Used in tests (ADR-0006).</summary>
+/// <summary>Keeps data in memory, for tests that don't care how it's stored (ADR-0006).</summary>
 public sealed class InMemoryHabitStore : IHabitStore
 {
     private HabitLog _log = HabitLog.Empty;

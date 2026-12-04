@@ -73,6 +73,16 @@ public class StorageMessagesTests : BunitContext
     }
 
     [Fact]
+    public void The_backup_message_is_worded_to_stay_true_after_habits_are_added_again()
+    {
+        var cut = RenderMessages(LoadStatus.Loaded, backups: FirstBackup);
+
+        Assert.Equal(
+            "Some saved data couldn't be read, so it was kept as a backup and Habit Tracker started again from an empty list. Download the backup to keep a copy.",
+            cut.Find(".storage-backup p").TextContent);
+    }
+
+    [Fact]
     public void Each_backup_gets_its_own_clearly_labelled_download()
     {
         var cut = RenderMessages(LoadStatus.Loaded, backups: [FirstBackup, SecondBackup]);

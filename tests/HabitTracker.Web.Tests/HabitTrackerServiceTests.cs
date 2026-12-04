@@ -1,7 +1,6 @@
 using HabitTracker.Domain;
 using HabitTracker.Tests;
 using HabitTracker.Web.Services;
-using HabitTracker.Web.Storage;
 
 namespace HabitTracker.Web.Tests;
 

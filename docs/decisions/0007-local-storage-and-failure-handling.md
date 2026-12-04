@@ -22,7 +22,9 @@ questions are written into US-04 AC6–AC10.
   survives trimming.
 - **Validation:** checking the stored data against the domain rules is domain
   logic: `HabitLog.TryRestore` returns `null` for data that breaks them.
-  Future dates are allowed (ADR-0002, US-03 AC7).
+  Future dates are allowed (ADR-0002, US-03 AC7). A repeated
+  `{ habitId, date }` is merged into one completion, not treated as corrupt:
+  nothing is lost, because completions are a set (ADR-0003).
 - **Store contract:** `IHabitStore.LoadAsync` returns a `LoadResult`
   (`Loaded`, `Corrupt`, `NewerVersion`, `Unavailable`), the log to start with,
   and any backups. `SaveAsync` returns `false` instead of throwing when the data
