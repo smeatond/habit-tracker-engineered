@@ -51,6 +51,20 @@ docs/
 5. **Explain trade-offs.** If you make a design choice the spec doesn't cover,
    state it in your summary and propose an ADR.
 6. **No new NuGet packages** without asking first and justifying why.
+7. **Stay in scope.** No drive-by refactors, renames or reformatting of code you
+   didn't otherwise change. If you spot something worth fixing, list it in your
+   summary instead.
+8. **Don't invent APIs.** Check that a method, package or config key exists in
+   this repo or its pinned package versions before using it.
+9. **Branches.** Never commit directly to `main`; work on a branch per slice or
+   change. Commit and push only when asked.
+10. **Keep this file accurate.** If a change makes anything here wrong (project
+    layout, commands, rules), update it in the same change and say so in your
+    summary. Never relax a rule without being asked.
+11. **Drafts stay local.** Text meant to be pasted elsewhere (PR descriptions,
+    review findings, PR replies) goes in `private-docs/` as
+    `YYYY-MM-DD-<short-topic>.md`, one file per item, as well as in the reply.
+    The folder is excluded from Git; never commit it.
 
 ## Engineering principles
 - **KISS / YAGNI:** write for the next human reader. No new base classes,
@@ -148,3 +162,48 @@ A task is done only when:
 - Put business logic in `.razor` files
 - Mark a task done with failing or skipped tests
 - Silently change behaviour defined in the spec
+- Weaken, skip or delete a test to make it pass. If a test seems wrong, explain
+  why and ask. Bug fixes get a test that fails without the fix.
+- Mock anything but boundaries (`TimeProvider`, `IHabitStore`, the `Browser/`
+  interfaces, `IJSRuntime`). Never mock the class under test.
+
+## Review guidelines
+When asked to review a PR or diff, check it against this file and `docs/SPEC.md`.
+Focus on what the compiler, analysers and tests can't catch; don't comment on
+formatting.
+
+**Scope**
+- Review the changes, not the existing code. Findings must be about lines the
+  change adds, changes or removes, or code it breaks (callers, shared components).
+- If the change triggers or worsens an existing bug, it's the change's problem.
+- Other existing problems: minor ones in touched files go under **Existing
+  issues** for a follow-up; ones in untouched files are ignored. Data-loss or
+  security risks anywhere go under **For the reviewer**, last, untagged. Rare.
+- **Re-reviews** check the fixes and what they touch. Don't do a fresh full pass
+  unless asked; raise new issues in code unchanged since the last review only if
+  they meet the [Required] bar.
+
+**Check in this order:** acceptance criteria (met? scope creep?), data safety
+(anything that could lose or corrupt stored data), correctness, accessibility
+(UI rules above), tests, standards in this file.
+
+**Tags**
+- **[Required]**: must be fixed before merge. Only for: an unmet acceptance
+  criterion; a bug a user can plausibly hit in normal use; any risk of losing or
+  corrupting user data; an accessibility failure against the UI rules; a broken
+  rule in this file; failing, skipped or weakened tests. For each one, state the
+  realistic user scenario. If you can't describe one, it isn't [Required].
+- **[Optional]**: a real improvement the author may skip. This includes rare
+  edge cases (e.g. ones that need the clock to change, or two midnights to pass,
+  while the app is open), hardening for future slices, and small cleanups.
+- **[Question]**: something you need explained before you can judge it.
+- **Never [Nitpick].** Personal preference is for human reviewers; if a comment
+  is only taste, leave it out. Don't report theoretical issues that can't occur
+  here (e.g. thread races in single-threaded Blazor WebAssembly).
+
+**Output**
+- Rank findings by real-world impact. Each one: tag, file and line, the problem,
+  a suggested fix. Write it so it can be pasted as a PR comment as-is.
+- If there's nothing to flag, say so. Don't pad with praise.
+- Report findings to the person, not the PR. Never post comments, approve,
+  merge or push during a review unless explicitly asked in this session.
