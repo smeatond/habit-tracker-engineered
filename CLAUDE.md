@@ -31,7 +31,7 @@ src/
                            # that touches localStorage.
     Browser/               # Small wrappers over other browser features, each
                            # behind an interface: tab visibility/focus events,
-                           # file download, file read for import.
+                           # file download, file read for import, modal dialogs.
     wwwroot/
 tests/
   HabitTracker.Domain.Tests/   # xUnit

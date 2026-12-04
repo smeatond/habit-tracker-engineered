@@ -98,6 +98,22 @@ public sealed class HabitTrackerService : IDisposable
         Changed?.Invoke();
     }
 
+    /// <summary>Deletes the habit and its history (US-05). A repeated delete, e.g. from a double tap, does nothing.</summary>
+    public async Task DeleteHabitAsync(HabitId habitId)
+    {
+        Notice = null;
+        DisplayedDate = _timeProvider.GetLocalToday();
+
+        var log = Log.DeleteHabit(habitId);
+        if (!ReferenceEquals(log, Log))
+        {
+            Log = log;
+            await SaveAsync();
+        }
+
+        Changed?.Invoke();
+    }
+
     public void DismissNotice()
     {
         Notice = null;

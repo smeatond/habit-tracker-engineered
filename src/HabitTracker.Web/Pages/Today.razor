@@ -15,6 +15,8 @@
 
 <DateChangeMessage Notice="Tracker.Notice" OnDismiss="DismissNoticeAsync" />
 
+<p class="delete-announcement visually-hidden" role="status">@_deleteAnnouncement</p>
+
 @* Adding before the stored habits arrive would be overwritten by them, so the form waits too. *@
 @if (!Tracker.IsLoaded)
 {
@@ -32,8 +34,9 @@ else
     {
         <section class="habits" aria-labelledby="habits-heading">
             <div class="habits-heading-row">
-                <h2 id="habits-heading">Habits</h2>
+                <h2 id="habits-heading" tabindex="-1" @ref="_habitsHeading">Habits</h2>
                 <ProgressSummary Progress="Tracker.Progress" />
+                <button type="button" class="edit-toggle" @onclick="() => _isEditing = !_isEditing">@(_isEditing ? "Done" : "Edit")</button>
             </div>
             <ul>
                 @foreach (var habit in Tracker.Log.Habits)
@@ -43,6 +46,10 @@ else
                                      IsDone="Tracker.IsDone(habit)"
                                      IsEnabled="Tracker.CanToggle(habit)"
                                      OnToggle="() => Tracker.ToggleAsync(habit.Id)" />
+                        @if (_isEditing)
+                        {
+                            <DeleteHabitButton Name="@habit.Name" OnConfirm="() => DeleteAsync(habit)" />
+                        }
                     </li>
                 }
             </ul>
@@ -52,6 +59,10 @@ else
 
 @code {
     private ElementReference _heading;
+    private ElementReference _habitsHeading;
+    private bool _isEditing;
+    private string _deleteAnnouncement = "";
+    private bool _focusAfterDelete;
 
     protected override async Task OnInitializedAsync()
     {
@@ -64,6 +75,28 @@ else
     {
         Tracker.DismissNotice();
         await _heading.FocusAsync();
+    }
+
+    // The deleted row and its button are gone, so move focus to the list, or to the page if the list is gone too.
+    private async Task DeleteAsync(Habit habit)
+    {
+        // A live region only speaks when its text changes, so render it empty before repeating a message.
+        // The yield makes that render happen even when the save completes without yielding.
+        _deleteAnnouncement = "";
+        await Task.Yield();
+        await Tracker.DeleteHabitAsync(habit.Id);
+        _deleteAnnouncement = $"Deleted “{habit.Name}”.";
+        _isEditing = _isEditing && Tracker.Log.Habits.Count > 0;
+        _focusAfterDelete = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusAfterDelete)
+        {
+            _focusAfterDelete = false;
+            await (Tracker.Log.Habits.Count > 0 ? _habitsHeading : _heading).FocusAsync();
+        }
     }
 
     private void OnTrackerChanged() => InvokeAsync(StateHasChanged);

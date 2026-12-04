@@ -273,4 +273,59 @@ public class HabitTrackerServiceTests
         Assert.False(_service.CanToggle(habit));
         Assert.Single(_service.Log.Habits);
     }
+
+    [Fact]
+    public async Task Deleting_removes_the_habit_and_its_history_and_saves()
+    {
+        var read = await AddHabitAsync("Read");
+        var run = await AddHabitAsync("Run");
+        await _service.ToggleAsync(read.Id);
+        await _service.ToggleAsync(run.Id);
+
+        await _service.DeleteHabitAsync(read.Id);
+
+        Assert.Equal([run], _service.Log.Habits);
+        Assert.Equal(new DailyProgress(1, 1), _service.Progress);
+        var saved = (await _store.LoadAsync()).Log;
+        Assert.Equal([run], saved.Habits);
+        Assert.DoesNotContain(saved.Completions, c => c.HabitId == read.Id);
+    }
+
+    [Fact]
+    public async Task Deleting_raises_changed()
+    {
+        var habit = await AddHabitAsync("Read");
+        var changes = 0;
+        _service.Changed += () => changes++;
+
+        await _service.DeleteHabitAsync(habit.Id);
+
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
+    public async Task Deleting_twice_in_a_row_deletes_once_without_failing()
+    {
+        var habit = await AddHabitAsync("Read");
+
+        await _service.DeleteHabitAsync(habit.Id);
+        await _service.DeleteHabitAsync(habit.Id);
+
+        Assert.Empty(_service.Log.Habits);
+    }
+
+    [Fact]
+    public async Task Deleting_after_midnight_clears_the_notice_and_refreshes_to_today()
+    {
+        var read = await AddHabitAsync("Read");
+        var run = await AddHabitAsync("Run");
+        _time.SetMiddayOn(Friday);
+        await _service.ToggleAsync(read.Id);
+        _time.SetMiddayOn(Friday.AddDays(1));
+
+        await _service.DeleteHabitAsync(run.Id);
+
+        Assert.Null(_service.Notice);
+        Assert.Equal(Friday.AddDays(1), _service.DisplayedDate);
+    }
 }

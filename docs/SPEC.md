@@ -101,6 +101,8 @@ charts beyond what's described below.
 - **AC2:** When I cancel, then nothing changes.
 - **AC3:** When I confirm, then the habit and all its completions are removed and stats and views update.
 - **AC4:** Delete is never triggered by a single accidental tap (it needs the confirmation step).
+- **AC5:** Delete buttons are shown only in Edit mode, which I turn on with "Edit" next to the Habits heading and off with "Done". Edit mode ends when the last habit is deleted. Habits can still be ticked while editing.
+- **AC6:** The confirmation is a modal dialog with Cancel first, so it gets focus rather than Delete. Cancel or Esc returns focus to the Delete button. After a delete, "Deleted "Read"." is announced politely and focus moves to the Habits heading, or to the page heading if no habits are left (ADR-0008).
 
 ## US-06: Weekly progress
 **As a** user **I want to** see this week at a glance **so that** I can see how consistent I'm being.

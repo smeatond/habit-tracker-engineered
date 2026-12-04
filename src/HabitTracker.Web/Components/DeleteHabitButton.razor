@@ -1,0 +1,97 @@
+@using HabitTracker.Web.Browser
+@inject IModalDialog ModalDialog
+
+<button type="button" class="delete" @ref="_deleteButton" @onclick="Open">
+    Delete<span class="visually-hidden">@($" {Name}")</span>
+</button>
+
+@if (_isConfirming)
+{
+    @* Cancel comes first so it, not Delete, gets the browser's initial focus. *@
+    <dialog class="confirm-delete"
+            @ref="_dialog"
+            open="@_isShownInPlace"
+            aria-labelledby="@TitleId"
+            aria-describedby="@DescriptionId"
+            @oncancel="Cancel">
+        <h2 id="@TitleId">Delete “@Name”?</h2>
+        <p id="@DescriptionId">Its history will be deleted too. This can't be undone.</p>
+        <div class="actions">
+            <button type="button" class="cancel" @ref="_cancelButton" @onclick="Cancel">Cancel</button>
+            <button type="button" class="confirm" @onclick="ConfirmAsync">Delete</button>
+        </div>
+    </dialog>
+}
+
+@code {
+    private readonly string _idPrefix = $"delete-habit-{Guid.NewGuid():N}";
+    private ElementReference _deleteButton;
+    private ElementReference _dialog;
+    private ElementReference _cancelButton;
+    private bool _isConfirming;
+    private bool _isShowRequested;
+    private bool _isShownInPlace;
+    private bool _focusCancelButton;
+    private bool _focusDeleteButton;
+
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = "";
+
+    [Parameter]
+    public EventCallback OnConfirm { get; set; }
+
+    private string TitleId => $"{_idPrefix}-title";
+
+    private string DescriptionId => $"{_idPrefix}-description";
+
+    private void Open()
+    {
+        _isConfirming = true;
+        _isShowRequested = true;
+    }
+
+    // Removing the dialog closes it, but browsers then drop focus to the page, so put it back.
+    private void Cancel()
+    {
+        _isConfirming = false;
+        _isShownInPlace = false;
+        _focusDeleteButton = true;
+    }
+
+    private async Task ConfirmAsync()
+    {
+        // A second tap can arrive while the first delete is still saving.
+        if (!_isConfirming)
+        {
+            return;
+        }
+
+        _isConfirming = false;
+        await OnConfirm.InvokeAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isShowRequested)
+        {
+            _isShowRequested = false;
+            _isShownInPlace = !await ModalDialog.ShowModalAsync(_dialog);
+            _focusCancelButton = _isShownInPlace;
+            if (_isShownInPlace)
+            {
+                StateHasChanged();
+            }
+        }
+        else if (_focusCancelButton)
+        {
+            _focusCancelButton = false;
+            await _cancelButton.FocusAsync();
+        }
+
+        if (_focusDeleteButton)
+        {
+            _focusDeleteButton = false;
+            await _deleteButton.FocusAsync();
+        }
+    }
+}

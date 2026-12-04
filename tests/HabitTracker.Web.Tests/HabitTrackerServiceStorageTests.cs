@@ -123,6 +123,34 @@ public class HabitTrackerServiceStorageTests
     }
 
     [Fact]
+    public async Task A_failed_save_keeps_the_delete_and_shows_the_warning()
+    {
+        await _service.InitializeAsync();
+        await _service.AddHabitAsync("Read");
+        var habit = _service.Log.Habits.Single();
+        _store.SavesSucceed = false;
+
+        await _service.DeleteHabitAsync(habit.Id);
+
+        Assert.Empty(_service.Log.Habits);
+        Assert.True(_service.ChangesAreNotSaved);
+    }
+
+    [Fact]
+    public async Task Deleting_a_habit_that_is_already_gone_does_not_save_again()
+    {
+        await _service.InitializeAsync();
+        await _service.AddHabitAsync("Read");
+        var habit = _service.Log.Habits.Single();
+        await _service.DeleteHabitAsync(habit.Id);
+        var savesBefore = _store.SaveAttempts;
+
+        await _service.DeleteHabitAsync(habit.Id);
+
+        Assert.Equal(savesBefore, _store.SaveAttempts);
+    }
+
+    [Fact]
     public async Task The_warning_stays_while_saves_keep_failing()
     {
         await _service.InitializeAsync();

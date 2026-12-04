@@ -6,6 +6,7 @@ using HabitTracker.Web.Components;
 using HabitTracker.Web.Pages;
 using HabitTracker.Web.Services;
 using HabitTracker.Web.Storage;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HabitTracker.Web.Tests;
@@ -25,6 +26,7 @@ public class TodayPageTests : BunitContext
         Services.AddSingleton<IHabitStore, InMemoryHabitStore>();
         Services.AddSingleton<IAppFocusEvents>(_focusEvents);
         Services.AddSingleton<IFileDownload>(new FakeFileDownload());
+        Services.AddSingleton<IModalDialog>(new FakeModalDialog());
         Services.AddSingleton<BackupDownloader>();
         Services.AddSingleton<HabitTrackerService>();
     }
@@ -236,5 +238,154 @@ public class TodayPageTests : BunitContext
         cut.Find("form").Submit();
 
         Assert.Same(formBefore, cut.FindComponent<AddHabitForm>().Instance);
+    }
+
+    private static void StartEditing(IRenderedComponent<Today> cut) =>
+        cut.FindAll("button").Single(b => b.TextContent == "Edit").Click();
+
+    private static void Delete(IRenderedComponent<Today> cut, string habitName)
+    {
+        cut.FindAll("button.delete").Single(b => b.TextContent.Trim() == $"Delete {habitName}").Click();
+        cut.FindAll("dialog button").Single(b => b.TextContent == "Delete").Click();
+    }
+
+    private ElementReference FocusedElement() => (ElementReference)JSInterop.VerifyFocusAsyncInvoke().Arguments[0]!;
+
+    // bUnit writes a ref's id only in the markup of the render that created the element, so call this straight after.
+    private static string HabitsHeadingRefId(IRenderedComponent<Today> cut)
+    {
+        var id = cut.Find("#habits-heading").GetAttribute("blazor:elementReference");
+        Assert.False(string.IsNullOrEmpty(id));
+        return id;
+    }
+
+    [Fact]
+    public void Delete_buttons_are_hidden_until_edit_is_chosen()
+    {
+        var cut = RenderWithHabits("Read", "Run");
+
+        Assert.Empty(cut.FindAll("button.delete"));
+
+        StartEditing(cut);
+
+        Assert.Equal(2, cut.FindAll("button.delete").Count);
+    }
+
+    [Fact]
+    public void Done_hides_the_delete_buttons_again()
+    {
+        var cut = RenderWithHabits("Read");
+        StartEditing(cut);
+
+        cut.FindAll("button").Single(b => b.TextContent == "Done").Click();
+
+        Assert.Empty(cut.FindAll("button.delete"));
+    }
+
+    [Fact]
+    public void Edit_is_not_offered_when_there_are_no_habits()
+    {
+        var cut = Render<Today>();
+
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent == "Edit");
+    }
+
+    [Fact]
+    public void Habits_can_still_be_ticked_while_editing()
+    {
+        var cut = RenderWithHabits("Read");
+        StartEditing(cut);
+
+        Tap(cut, "Read");
+
+        Assert.Equal("true", cut.Find(".habit-toggle").GetAttribute("aria-pressed"));
+    }
+
+    [Fact]
+    public void Confirming_a_delete_removes_the_habit_and_updates_progress()
+    {
+        var cut = RenderWithHabits("Read", "Run");
+        Tap(cut, "Read");
+        StartEditing(cut);
+
+        Delete(cut, "Read");
+
+        Assert.Equal(["Run"], cut.FindAll(".habit-toggle .name").Select(n => n.TextContent));
+        Assert.Contains("0 of 1 done", cut.Find(".progress").TextContent);
+    }
+
+    [Fact]
+    public void A_confirmed_delete_is_announced_and_focus_moves_to_the_habits_heading()
+    {
+        var cut = RenderWithHabits("Run");
+        var habitsHeading = HabitsHeadingRefId(cut);
+        cut.Find("input").Input("Read");
+        cut.Find("form").Submit();
+        StartEditing(cut);
+
+        Delete(cut, "Read");
+
+        Assert.Equal("Deleted \u201cRead\u201d.", cut.Find(".delete-announcement[role=status]").TextContent);
+        Assert.Equal(habitsHeading, FocusedElement().Id);
+    }
+
+    [Fact]
+    public void Deleting_a_habit_with_the_same_name_again_is_announced_again()
+    {
+        // The in-memory store saves without yielding, like a session where storage is unavailable.
+        var cut = RenderWithHabits("Read", "Run");
+        StartEditing(cut);
+        Delete(cut, "Read");
+        cut.Find("input").Input("Read");
+        cut.Find("form").Submit();
+        var announcements = new List<string>();
+        cut.OnMarkupUpdated += (_, _) => announcements.Add(cut.Find(".delete-announcement").TextContent);
+
+        Delete(cut, "Read");
+
+        // A live region only speaks when its text changes, so it must be emptied before the same message.
+        Assert.Contains("", announcements);
+        Assert.Equal("Deleted “Read”.", announcements[^1]);
+    }
+
+    [Fact]
+    public void Cancelling_a_delete_changes_nothing()
+    {
+        var cut = RenderWithHabits("Read", "Run");
+        StartEditing(cut);
+
+        cut.FindAll("button.delete").Single(b => b.TextContent.Trim() == "Delete Read").Click();
+        cut.FindAll("dialog button").Single(b => b.TextContent == "Cancel").Click();
+
+        Assert.Equal(["Read", "Run"], cut.FindAll(".habit-toggle .name").Select(n => n.TextContent));
+        Assert.Equal("", cut.Find(".delete-announcement").TextContent);
+    }
+
+    [Fact]
+    public void Deleting_the_last_habit_shows_the_empty_state_and_focuses_the_page_heading()
+    {
+        var cut = RenderWithHabits("Read");
+        var habitsHeading = HabitsHeadingRefId(cut);
+        StartEditing(cut);
+
+        Delete(cut, "Read");
+
+        Assert.Single(cut.FindAll(".empty-state"));
+        // One focus call, not to the removed habits heading: the only other target is the h1's @ref.
+        Assert.NotEqual(habitsHeading, FocusedElement().Id);
+    }
+
+    [Fact]
+    public void Edit_mode_ends_when_the_last_habit_is_deleted()
+    {
+        var cut = RenderWithHabits("Read");
+        StartEditing(cut);
+        Delete(cut, "Read");
+
+        cut.Find("input").Input("Run");
+        cut.Find("form").Submit();
+
+        Assert.Empty(cut.FindAll("button.delete"));
+        Assert.Single(cut.FindAll("button"), b => b.TextContent == "Edit");
     }
 }
