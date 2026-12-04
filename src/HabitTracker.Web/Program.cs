@@ -10,8 +10,10 @@ builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<IHabitStore, InMemoryHabitStore>();
+builder.Services.AddSingleton<IHabitStore, LocalStorageHabitStore>();
 builder.Services.AddSingleton<IAppFocusEvents, BrowserAppFocusEvents>();
+builder.Services.AddSingleton<IFileDownload, BrowserFileDownload>();
+builder.Services.AddSingleton<BackupDownloader>();
 builder.Services.AddSingleton<HabitTrackerService>();
 
 await builder.Build().RunAsync();

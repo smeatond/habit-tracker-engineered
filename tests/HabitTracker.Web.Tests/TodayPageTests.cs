@@ -2,6 +2,7 @@ using System.Globalization;
 using HabitTracker.Domain;
 using HabitTracker.Tests;
 using HabitTracker.Web.Browser;
+using HabitTracker.Web.Components;
 using HabitTracker.Web.Pages;
 using HabitTracker.Web.Services;
 using HabitTracker.Web.Storage;
@@ -23,7 +24,16 @@ public class TodayPageTests : BunitContext
         Services.AddSingleton<TimeProvider>(_time);
         Services.AddSingleton<IHabitStore, InMemoryHabitStore>();
         Services.AddSingleton<IAppFocusEvents>(_focusEvents);
+        Services.AddSingleton<IFileDownload>(new FakeFileDownload());
+        Services.AddSingleton<BackupDownloader>();
         Services.AddSingleton<HabitTrackerService>();
+    }
+
+    private FakeHabitStore UseFakeStore()
+    {
+        var store = new FakeHabitStore();
+        Services.AddSingleton<IHabitStore>(store);
+        return store;
     }
 
     private IRenderedComponent<Today> RenderWithHabits(params string[] names)
@@ -172,5 +182,59 @@ public class TodayPageTests : BunitContext
         _focusEvents.RaiseFocusRegained();
 
         cut.WaitForAssertion(() => Assert.Equal("0 of 0 done", cut.Find(".progress").TextContent));
+    }
+
+    [Fact]
+    public void Shows_a_loading_message_and_no_form_or_empty_state_until_the_habits_are_loaded()
+    {
+        var load = UseFakeStore().HoldNextLoad();
+
+        var cut = Render<Today>();
+        var loadingShown = cut.FindAll(".loading").Count == 1;
+        var formShownWhileLoading = cut.FindAll("form").Count > 0;
+        var emptyStateShownWhileLoading = cut.FindAll(".empty-state").Count > 0;
+        load.SetResult(new LoadResult(LoadStatus.Loaded, HabitLog.Empty.AddHabit("Read", Thursday).Log, []));
+
+        Assert.True(loadingShown);
+        Assert.False(formShownWhileLoading);
+        Assert.False(emptyStateShownWhileLoading);
+        cut.WaitForAssertion(() => Assert.Equal("Read", cut.Find(".habit-toggle .name").TextContent));
+        Assert.Empty(cut.FindAll(".loading"));
+        Assert.Single(cut.FindAll("form"));
+    }
+
+    [Fact]
+    public void A_save_that_fails_shows_the_warning_and_keeps_the_habit()
+    {
+        UseFakeStore().SavesSucceed = false;
+
+        var cut = RenderWithHabits("Read");
+
+        Assert.Equal("Read", cut.Find(".habit-toggle .name").TextContent);
+        Assert.Contains("Changes won't be saved.", cut.Find(".storage-warning").TextContent);
+    }
+
+    [Fact]
+    public void A_corrupt_load_shows_the_backup_message_and_the_empty_state()
+    {
+        UseFakeStore().LoadResult = new LoadResult(
+            LoadStatus.Corrupt, HabitLog.Empty, [new StoredBackup(LocalStorageHabitStore.BackupKeyPrefix + "1", "{")]);
+
+        var cut = Render<Today>();
+
+        Assert.Single(cut.FindAll(".storage-backup"));
+        Assert.Single(cut.FindAll(".empty-state"));
+    }
+
+    [Fact]
+    public void The_first_habit_added_keeps_the_same_form_so_keyboard_focus_is_not_lost()
+    {
+        var cut = Render<Today>();
+        var formBefore = cut.FindComponent<AddHabitForm>().Instance;
+
+        cut.Find("input").Input("Read");
+        cut.Find("form").Submit();
+
+        Assert.Same(formBefore, cut.FindComponent<AddHabitForm>().Instance);
     }
 }

@@ -1,0 +1,57 @@
+@inject BackupDownloader Downloader
+
+@* Both live regions stay in the page so screen readers announce a message when it appears. *@
+<div class="storage-warning-region" role="alert">
+    @if (ChangesAreNotSaved)
+    {
+        <div class="storage-message storage-warning">
+            @if (LoadStatus == Storage.LoadStatus.NewerVersion)
+            {
+                <p><strong>Changes won't be saved.</strong> Your data was saved by a newer version of Habit Tracker. Reload the page to get the latest version.</p>
+            }
+            else
+            {
+                <p><strong>Changes won't be saved.</strong> This browser's storage is blocked or full, so anything you change will be lost when you close this page.</p>
+            }
+        </div>
+    }
+</div>
+
+<div class="storage-backup-region" role="status">
+    @if (Backups.Count > 0)
+    {
+        <div class="storage-message storage-backup">
+            <p><strong>Some saved data couldn't be read.</strong> It has been kept as a backup, and Habit Tracker started again with an empty list. Download the backup to keep a copy.</p>
+            <div class="backup-actions">
+                @for (var i = 0; i < Backups.Count; i++)
+                {
+                    var backup = Backups[i];
+                    <button type="button" @onclick="() => DownloadAsync(backup)">@DownloadLabel(i)</button>
+                }
+            </div>
+            @if (_downloadFailed)
+            {
+                <p class="download-error">The backup couldn't be downloaded. Please try again.</p>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private bool _downloadFailed;
+
+    [Parameter]
+    public LoadStatus? LoadStatus { get; set; }
+
+    [Parameter]
+    public bool ChangesAreNotSaved { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<StoredBackup> Backups { get; set; } = [];
+
+    private string DownloadLabel(int index) =>
+        Backups.Count == 1 ? "Download backup" : $"Download backup {index + 1} of {Backups.Count}";
+
+    private async Task DownloadAsync(StoredBackup backup) =>
+        _downloadFailed = !await Downloader.DownloadAsync(backup);
+}
