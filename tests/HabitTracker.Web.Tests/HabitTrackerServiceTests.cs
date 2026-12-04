@@ -168,6 +168,62 @@ public class HabitTrackerServiceTests
     }
 
     [Fact]
+    public async Task Initialize_loads_once_when_called_concurrently()
+    {
+        var store = new FailingOnceHabitStore();
+        var service = new HabitTrackerService(store, _time, _focusEvents);
+        await Assert.ThrowsAsync<InvalidOperationException>(service.InitializeAsync);
+        var loadsBefore = store.LoadCount;
+
+        await Task.WhenAll(service.InitializeAsync(), service.InitializeAsync());
+
+        Assert.Equal(loadsBefore + 1, store.LoadCount);
+    }
+
+    [Fact]
+    public async Task Initialize_can_be_retried_after_a_failed_load()
+    {
+        var store = new FailingOnceHabitStore();
+        await store.SaveAsync(HabitLog.Empty.AddHabit("Read", Thursday).Log);
+        var service = new HabitTrackerService(store, _time, _focusEvents);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(service.InitializeAsync);
+        Assert.False(_focusEvents.Started);
+
+        await service.InitializeAsync();
+
+        Assert.Single(service.Log.Habits);
+        Assert.True(_focusEvents.Started);
+    }
+
+    [Fact]
+    public async Task A_tap_after_the_clock_goes_back_refreshes_without_a_message()
+    {
+        var habit = await AddHabitAsync("Read");
+        _time.SetMiddayOn(Thursday.AddDays(-1));
+
+        await _service.ToggleAsync(habit.Id);
+
+        Assert.False(_service.Log.IsCompleted(habit.Id, Thursday));
+        Assert.Equal(Thursday.AddDays(-1), _service.DisplayedDate);
+        Assert.Null(_service.Notice);
+    }
+
+    [Fact]
+    public async Task Dismissing_after_midnight_refreshes_to_the_new_today()
+    {
+        var habit = await AddHabitAsync("Read");
+        _time.SetMiddayOn(Friday);
+        await _service.ToggleAsync(habit.Id);
+        _time.SetMiddayOn(Friday.AddDays(1));
+
+        _service.DismissNotice();
+
+        Assert.Equal(Friday.AddDays(1), _service.DisplayedDate);
+        Assert.Null(_service.Notice);
+    }
+
+    [Fact]
     public async Task Regaining_focus_on_a_later_day_clears_an_out_of_date_notice()
     {
         await _service.InitializeAsync();

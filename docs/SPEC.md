@@ -77,7 +77,7 @@ charts beyond what's described below.
 - **AC3:** The toggle works with mouse, touch and keyboard (Space/Enter), and screen readers announce its state.
 - **AC4:** The tap target is at least 44×44px.
 - **AC6:** Given the screen shows Thu 3 Dec and the date has changed to Fri 4 Dec without the view refreshing, when I tap a habit, then the tap applies to the date shown on screen (Thu 3 Dec), the view then refreshes to the new today, and I see the message "Saved for Thu 3 Dec. It's now Fri 4 Dec." If the date shown is no longer in the editable window, the tap is ignored, the view refreshes to the new today, and the message says the change wasn't saved. The message is announced politely to screen readers and stays until my next action or until I dismiss it (no timer). (Covered by tests using `TimeProvider`.)
-- **AC7:** Given the device's clock or time zone moves today to before a habit's creation date, then the habit is still listed but today can't be toggled for it (Decision 3). No special message.
+- **AC7:** Given the device's clock or time zone moves today to before a habit's creation date, then the habit is still listed but today can't be toggled for it (Decision 3). No special message. Likewise, if the date shown is later than the real today when I tap, the tap isn't saved and the view refreshes to today with no message.
 
 ## US-04: Data persists
 **As a** user **I want** my habits and completions saved **so that** I don't lose them when I close the browser.

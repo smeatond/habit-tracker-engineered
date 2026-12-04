@@ -5,14 +5,25 @@ using HabitTracker.Web.Storage;
 namespace HabitTracker.Web.Services;
 
 /// <summary>Holds the habit log and the date on screen, and applies user commands to them (ADR-0006).</summary>
-public sealed class HabitTrackerService(IHabitStore store, TimeProvider timeProvider, IAppFocusEvents focusEvents)
-    : IDisposable
+public sealed class HabitTrackerService : IDisposable
 {
-    private bool _initialized;
+    private readonly IHabitStore _store;
+    private readonly TimeProvider _timeProvider;
+    private readonly IAppFocusEvents _focusEvents;
+    private Task? _initialization;
+
+    public HabitTrackerService(IHabitStore store, TimeProvider timeProvider, IAppFocusEvents focusEvents)
+    {
+        _store = store;
+        _timeProvider = timeProvider;
+        _focusEvents = focusEvents;
+        DisplayedDate = timeProvider.GetLocalToday();
+        _focusEvents.FocusRegained += RefreshDisplayedDate;
+    }
 
     public HabitLog Log { get; private set; } = HabitLog.Empty;
 
-    public DateOnly DisplayedDate { get; private set; } = timeProvider.GetLocalToday();
+    public DateOnly DisplayedDate { get; private set; }
 
     public DateChangeNotice? Notice { get; private set; }
 
@@ -20,18 +31,14 @@ public sealed class HabitTrackerService(IHabitStore store, TimeProvider timeProv
 
     public event Action? Changed;
 
-    public async Task InitializeAsync()
+    /// <summary>Loads once, even if called concurrently. If loading fails, the next call tries again.</summary>
+    public Task InitializeAsync()
     {
-        if (_initialized)
+        if (_initialization is null || _initialization.IsFaulted)
         {
-            return;
+            _initialization = LoadAndListenAsync();
         }
-
-        _initialized = true;
-        Log = await store.LoadAsync();
-        focusEvents.FocusRegained += RefreshDisplayedDate;
-        await focusEvents.StartAsync();
-        Changed?.Invoke();
+        return _initialization;
     }
 
     public bool IsDone(Habit habit) => Log.IsCompleted(habit.Id, DisplayedDate);
@@ -41,13 +48,13 @@ public sealed class HabitTrackerService(IHabitStore store, TimeProvider timeProv
     public async Task<AddHabitOutcome> AddHabitAsync(string name)
     {
         Notice = null;
-        var today = timeProvider.GetLocalToday();
+        var today = _timeProvider.GetLocalToday();
 
         var result = Log.AddHabit(name, today);
         if (result.Outcome == AddHabitOutcome.Added)
         {
             Log = result.Log;
-            await store.SaveAsync(Log);
+            await _store.SaveAsync(Log);
         }
 
         DisplayedDate = today;
@@ -59,7 +66,7 @@ public sealed class HabitTrackerService(IHabitStore store, TimeProvider timeProv
     public async Task ToggleAsync(HabitId habitId)
     {
         Notice = null;
-        var today = timeProvider.GetLocalToday();
+        var today = _timeProvider.GetLocalToday();
         var shownDate = DisplayedDate;
 
         var result = Log.Toggle(habitId, shownDate, today);
@@ -67,13 +74,14 @@ public sealed class HabitTrackerService(IHabitStore store, TimeProvider timeProv
         if (saved)
         {
             Log = result.Log;
-            await store.SaveAsync(Log);
+            await _store.SaveAsync(Log);
         }
 
         if (shownDate != today)
         {
             DisplayedDate = today;
-            Notice = new DateChangeNotice(shownDate, today, saved);
+            // A shown date later than today means the clock went back: no message (US-03 AC7).
+            Notice = shownDate < today ? new DateChangeNotice(shownDate, today, saved) : null;
         }
 
         Changed?.Invoke();
@@ -82,14 +90,22 @@ public sealed class HabitTrackerService(IHabitStore store, TimeProvider timeProv
     public void DismissNotice()
     {
         Notice = null;
+        DisplayedDate = _timeProvider.GetLocalToday();
         Changed?.Invoke();
     }
 
-    public void Dispose() => focusEvents.FocusRegained -= RefreshDisplayedDate;
+    public void Dispose() => _focusEvents.FocusRegained -= RefreshDisplayedDate;
+
+    private async Task LoadAndListenAsync()
+    {
+        Log = await _store.LoadAsync();
+        await _focusEvents.StartAsync();
+        Changed?.Invoke();
+    }
 
     private void RefreshDisplayedDate()
     {
-        var today = timeProvider.GetLocalToday();
+        var today = _timeProvider.GetLocalToday();
         if (today == DisplayedDate)
         {
             return;
