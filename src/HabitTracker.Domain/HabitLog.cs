@@ -90,7 +90,7 @@ public sealed record HabitLog
         var habit = _habits.FirstOrDefault(h => h.Id == habitId)
             ?? throw new ArgumentException($"No habit with id {habitId.Value}.", nameof(habitId));
 
-        if (!IsInEditableWindow(day, today) || !habit.IsActiveOn(day))
+        if (!CanToggle(habit, day, today))
         {
             return new ToggleResult(ToggleOutcome.NotEditable, this);
         }
@@ -116,6 +116,31 @@ public sealed record HabitLog
     }
 
     public bool IsCompleted(HabitId habitId, DateOnly day) => _completions.Contains(new Completion(habitId, day));
+
+    /// <summary>A day can be changed if the habit existed then and it's in the editable window (US-07).</summary>
+    public bool CanToggle(Habit habit, DateOnly day, DateOnly today) =>
+        habit.IsActiveOn(day) && IsInEditableWindow(day, today);
+
+    /// <summary>A completion stored for a day after today (the clock went back) shows as future, not completed.</summary>
+    public DayState StateOn(Habit habit, DateOnly day, DateOnly today) =>
+        !habit.IsActiveOn(day) ? DayState.BeforeCreation
+        : day > today ? DayState.Future
+        : IsCompleted(habit.Id, day) ? DayState.Completed
+        : day == today ? DayState.TodayNotDone
+        : DayState.Missed;
+
+    public WeekProgress WeekProgressFor(Habit habit, DateOnly today)
+    {
+        var activeDays = Week.DaysContaining(today).Where(day => day <= today && habit.IsActiveOn(day)).ToList();
+        return new WeekProgress(activeDays.Count(day => IsCompleted(habit.Id, day)), activeDays.Count);
+    }
+
+    /// <summary>All habits' active days added together, so a habit created mid-week weighs less.</summary>
+    public WeekProgress WeekProgress(DateOnly today)
+    {
+        var perHabit = _habits.Select(h => WeekProgressFor(h, today)).ToList();
+        return new WeekProgress(perHabit.Sum(p => p.Done), perHabit.Sum(p => p.ActiveDays));
+    }
 
     /// <summary>Only habits active on <paramref name="day"/> count, so the total is always achievable.</summary>
     public DailyProgress ProgressOn(DateOnly day)

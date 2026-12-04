@@ -29,6 +29,11 @@ public sealed class HabitTrackerService : IDisposable
 
     public DailyProgress Progress => Log.ProgressOn(DisplayedDate);
 
+    /// <summary>Monday to Sunday of the week containing the displayed date (US-06).</summary>
+    public IReadOnlyList<DateOnly> DisplayedWeek => Week.DaysContaining(DisplayedDate);
+
+    public WeekProgress WeekProgress => Log.WeekProgress(DisplayedDate);
+
     /// <summary>False until the stored data has been loaded, so the empty state doesn't flash.</summary>
     public bool IsLoaded { get; private set; }
 
@@ -56,6 +61,12 @@ public sealed class HabitTrackerService : IDisposable
 
     public bool CanToggle(Habit habit) => habit.IsActiveOn(DisplayedDate);
 
+    public bool CanToggle(Habit habit, DateOnly day) => Log.CanToggle(habit, day, DisplayedDate);
+
+    public DayState StateOn(Habit habit, DateOnly day) => Log.StateOn(habit, day, DisplayedDate);
+
+    public WeekProgress WeekProgressFor(Habit habit) => Log.WeekProgressFor(habit, DisplayedDate);
+
     public async Task<AddHabitOutcome> AddHabitAsync(string name)
     {
         Notice = null;
@@ -74,13 +85,19 @@ public sealed class HabitTrackerService : IDisposable
     }
 
     /// <summary>Toggles the date on screen, even if the real date has moved on since (US-03 AC6).</summary>
-    public async Task ToggleAsync(HabitId habitId)
+    public Task ToggleAsync(HabitId habitId) => ToggleAsync(habitId, DisplayedDate);
+
+    /// <summary>
+    /// Toggles a day the user tapped, e.g. in the week view (US-07). If the real date has moved on since the
+    /// screen was drawn, it then refreshes with the same message as a stale tap on today (US-03 AC6, ADR-0009).
+    /// </summary>
+    public async Task ToggleAsync(HabitId habitId, DateOnly day)
     {
         Notice = null;
         var today = _timeProvider.GetLocalToday();
         var shownDate = DisplayedDate;
 
-        var result = Log.Toggle(habitId, shownDate, today);
+        var result = Log.Toggle(habitId, day, today);
         var saved = result.Outcome == ToggleOutcome.Toggled;
         if (saved)
         {
@@ -92,7 +109,7 @@ public sealed class HabitTrackerService : IDisposable
         {
             DisplayedDate = today;
             // A shown date later than today means the clock went back: no message (US-03 AC7).
-            Notice = shownDate < today ? new DateChangeNotice(shownDate, today, saved) : null;
+            Notice = shownDate < today ? new DateChangeNotice(day, today, saved) : null;
         }
 
         Changed?.Invoke();
