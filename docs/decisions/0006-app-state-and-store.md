@@ -23,7 +23,8 @@ on screen and the real date.
   it's dismissed. It isn't on a timer (WCAG 2.2.1).
 - `IHabitStore` (async: `LoadAsync`, `SaveAsync`) is the storage seam.
   Slice 1 registers `InMemoryHabitStore` in `Program.cs`. Slice 2 swaps in
-  `LocalStorageHabitStore`. `InMemoryHabitStore` stays for use in tests.
+  `LocalStorageHabitStore`. `InMemoryHabitStore` stays for use in tests
+  (moved to the test project in slice 2).
 
 ## Consequences
 - Reloading loses data until slice 2.

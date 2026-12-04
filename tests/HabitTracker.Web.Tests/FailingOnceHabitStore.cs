@@ -11,7 +11,7 @@ public sealed class FailingOnceHabitStore : IHabitStore
 
     public int LoadCount { get; private set; }
 
-    public Task<HabitLog> LoadAsync()
+    public Task<LoadResult> LoadAsync()
     {
         LoadCount++;
         if (!_hasFailed)
@@ -22,5 +22,5 @@ public sealed class FailingOnceHabitStore : IHabitStore
         return _inner.LoadAsync();
     }
 
-    public Task SaveAsync(HabitLog log) => _inner.SaveAsync(log);
+    public Task<bool> SaveAsync(HabitLog log) => _inner.SaveAsync(log);
 }

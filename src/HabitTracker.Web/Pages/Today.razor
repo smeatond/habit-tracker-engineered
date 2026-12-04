@@ -11,33 +11,43 @@
     </p>
 </header>
 
+<StorageMessages LoadStatus="Tracker.LoadStatus" ChangesAreNotSaved="Tracker.ChangesAreNotSaved" Backups="Tracker.Backups" />
+
 <DateChangeMessage Notice="Tracker.Notice" OnDismiss="DismissNoticeAsync" />
 
-<AddHabitForm OnAdd="Tracker.AddHabitAsync" />
-
-@if (Tracker.Log.Habits.Count == 0)
+@* Adding before the stored habits arrive would be overwritten by them, so the form waits too. *@
+@if (!Tracker.IsLoaded)
 {
-    <EmptyState />
+    <p class="loading" role="status">Loading your habits…</p>
 }
 else
 {
-    <section class="habits" aria-labelledby="habits-heading">
-        <div class="habits-heading-row">
-            <h2 id="habits-heading">Habits</h2>
-            <ProgressSummary Progress="Tracker.Progress" />
-        </div>
-        <ul>
-            @foreach (var habit in Tracker.Log.Habits)
-            {
-                <li @key="habit.Id">
-                    <HabitToggle Name="@habit.Name"
-                                 IsDone="Tracker.IsDone(habit)"
-                                 IsEnabled="Tracker.CanToggle(habit)"
-                                 OnToggle="() => Tracker.ToggleAsync(habit.Id)" />
-                </li>
-            }
-        </ul>
-    </section>
+    <AddHabitForm OnAdd="Tracker.AddHabitAsync" />
+
+    @if (Tracker.Log.Habits.Count == 0)
+    {
+        <EmptyState />
+    }
+    else
+    {
+        <section class="habits" aria-labelledby="habits-heading">
+            <div class="habits-heading-row">
+                <h2 id="habits-heading">Habits</h2>
+                <ProgressSummary Progress="Tracker.Progress" />
+            </div>
+            <ul>
+                @foreach (var habit in Tracker.Log.Habits)
+                {
+                    <li @key="habit.Id">
+                        <HabitToggle Name="@habit.Name"
+                                     IsDone="Tracker.IsDone(habit)"
+                                     IsEnabled="Tracker.CanToggle(habit)"
+                                     OnToggle="() => Tracker.ToggleAsync(habit.Id)" />
+                    </li>
+                }
+            </ul>
+        </section>
+    }
 }
 
 @code {
