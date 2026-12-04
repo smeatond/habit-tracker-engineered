@@ -103,6 +103,18 @@ public sealed record HabitLog
         return new ToggleResult(ToggleOutcome.Toggled, new HabitLog(_habits, completions));
     }
 
+    /// <summary>Removes the habit and its whole history (Decision 4). An unknown id changes nothing, so a repeated delete is harmless.</summary>
+    public HabitLog DeleteHabit(HabitId habitId)
+    {
+        var habits = _habits.RemoveAll(h => h.Id == habitId);
+        if (habits.Count == _habits.Count)
+        {
+            return this;
+        }
+
+        return new HabitLog(habits, _completions.Where(c => c.HabitId != habitId).ToImmutableHashSet());
+    }
+
     public bool IsCompleted(HabitId habitId, DateOnly day) => _completions.Contains(new Completion(habitId, day));
 
     /// <summary>Only habits active on <paramref name="day"/> count, so the total is always achievable.</summary>
