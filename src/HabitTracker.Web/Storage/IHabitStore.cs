@@ -4,7 +4,8 @@ namespace HabitTracker.Web.Storage;
 
 public interface IHabitStore
 {
-    Task<HabitLog> LoadAsync();
+    Task<LoadResult> LoadAsync();
 
-    Task SaveAsync(HabitLog log);
+    /// <returns>False if the data wasn't saved (ADR-0007).</returns>
+    Task<bool> SaveAsync(HabitLog log);
 }

@@ -41,6 +41,29 @@ public sealed record HabitLog
 
     public IReadOnlyList<Habit> Habits => _habits;
 
+    public IReadOnlyCollection<Completion> Completions => _completions;
+
+    /// <summary>
+    /// Rebuilds a log from stored data, or returns null if the data breaks the domain rules (US-04 AC6).
+    /// Dates after today are allowed: the device clock may have gone back (ADR-0002).
+    /// </summary>
+    public static HabitLog? TryRestore(IEnumerable<Habit> habits, IEnumerable<Completion> completions)
+    {
+        var habitList = habits.ToImmutableList();
+        var completionSet = completions.ToImmutableHashSet();
+
+        if (!habitList.All(HasValidStoredName) || HasDuplicateIds(habitList) || HasDuplicateNames(habitList))
+        {
+            return null;
+        }
+
+        var habitsById = habitList.ToDictionary(h => h.Id);
+        var completionsAreValid = completionSet.All(c =>
+            habitsById.TryGetValue(c.HabitId, out var habit) && habit.IsActiveOn(c.Day));
+
+        return completionsAreValid ? new HabitLog(habitList, completionSet) : null;
+    }
+
     public AddHabitResult AddHabit(string name, DateOnly today)
     {
         var validation = HabitName.Validate(name);
@@ -89,8 +112,19 @@ public sealed record HabitLog
         return new DailyProgress(active.Count(h => IsCompleted(h.Id, day)), active.Count);
     }
 
+    /// <summary>Names are stored already trimmed, so a name that trimming would change wasn't saved by this app.</summary>
+    private static bool HasValidStoredName(Habit habit)
+    {
+        var validation = HabitName.Validate(habit.Name);
+        return validation.Status == HabitNameStatus.Valid && validation.TrimmedName == habit.Name;
+    }
+
+    private static bool HasDuplicateIds(IReadOnlyList<Habit> habits) =>
+        habits.Select(h => h.Id).Distinct().Count() != habits.Count;
+
+    private static bool HasDuplicateNames(IReadOnlyList<Habit> habits) =>
+        habits.Where((habit, index) => habits.Take(index).Any(earlier => HabitName.IsSameName(earlier.Name, habit.Name))).Any();
+
     private static bool IsInEditableWindow(DateOnly day, DateOnly today) =>
         day <= today && day >= today.AddDays(-EditableWindowDays);
-
-    private sealed record Completion(HabitId HabitId, DateOnly Day);
 }

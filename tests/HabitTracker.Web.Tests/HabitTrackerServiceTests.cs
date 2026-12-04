@@ -49,7 +49,7 @@ public class HabitTrackerServiceTests
         var outcome = await _service.AddHabitAsync("Read");
 
         Assert.Equal(AddHabitOutcome.Added, outcome);
-        Assert.Single((await _store.LoadAsync()).Habits);
+        Assert.Single((await _store.LoadAsync()).Log.Habits);
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public class HabitTrackerServiceTests
         var outcome = await _service.AddHabitAsync(" read ");
 
         Assert.Equal(AddHabitOutcome.Duplicate, outcome);
-        Assert.Single((await _store.LoadAsync()).Habits);
+        Assert.Single((await _store.LoadAsync()).Log.Habits);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class HabitTrackerServiceTests
         await _service.ToggleAsync(habit.Id);
 
         Assert.True(_service.IsDone(habit));
-        Assert.True((await _store.LoadAsync()).IsCompleted(habit.Id, Thursday));
+        Assert.True((await _store.LoadAsync()).Log.IsCompleted(habit.Id, Thursday));
         Assert.Equal(new DailyProgress(1, 1), _service.Progress);
         Assert.Null(_service.Notice);
     }

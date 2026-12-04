@@ -87,6 +87,12 @@ charts beyond what's described below.
 - **AC3:** Given the stored data is corrupt or can't be read, then the app keeps the original data in a backup key, starts empty, and shows a message explaining what happened with an option to download the backup.
 - **AC4:** Given storage is unavailable (e.g. blocked or full), then I see a persistent warning that changes won't be saved, and the app still works for the session.
 - **AC5:** Stored data includes a version number (see `CLAUDE.md` data rules).
+- **AC6:** "Corrupt" (AC3) also covers data that is valid JSON but breaks the rules: missing or malformed `version`, `habits` or `completions`; dates that aren't `yyyy-MM-dd`; invalid or duplicate habit names; duplicate habit IDs; completions for a habit that doesn't exist or before its creation date. Bad entries are never dropped silently; the whole data is treated as corrupt. Dates later than today are **not** corrupt (the device clock may have gone back, US-03 AC7).
+- **AC7:** A backup is never overwritten. Each corrupt load that finds new content keeps it in its own backup key; loading the same corrupt content again doesn't make a second copy. While any backup exists, the AC3 message shows on every load with the option to download each backup as `habit-tracker-corrupt-backup-YYYY-MM-DD.json` (the date of the download). Deleting backups is part of US-10.
+- **AC8:** Given the stored data has a **newer** version than the app understands, then the app starts empty, doesn't touch or back up the stored data, saves nothing for the session, and tells me to reload to get the latest version.
+- **AC9:** Given loading fails (AC4) or a backup can't be written (AC3), then nothing is saved for the rest of the session, even if storage starts working again, so the stored data is never overwritten with a partial or empty list. The AC4 warning shows for the session.
+- **AC10:** Given saving fails part-way through a session (e.g. storage full), then the change stays on screen, the AC4 warning shows, and the next change tries to save again. When a save succeeds, the warning clears.
+- **Known limitation:** with the app open in two tabs, the last tab to save wins and changes made in the other tab are lost (ADR-0007).
 
 ## US-05: Delete a habit
 **As a** user **I want to** remove a habit **so that** my list only has what I'm working on.
@@ -145,6 +151,7 @@ For each habit, show:
 - **AC3:** Given the file is invalid (not JSON, wrong shape, unknown future version), then I see an error and my data is unchanged.
 - **AC4:** Given the backup is from an older data version, then it's migrated on import.
 - **AC5:** The settings area tells me plainly that data is stored only in this browser on this device, and recommends exporting regularly.
+- **AC6:** Given corrupt-data backups exist (US-04 AC7), then I can delete them (with confirmation), after which the US-04 AC3 message no longer shows.
 
 ---
 

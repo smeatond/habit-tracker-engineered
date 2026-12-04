@@ -29,6 +29,17 @@ public sealed class HabitTrackerService : IDisposable
 
     public DailyProgress Progress => Log.ProgressOn(DisplayedDate);
 
+    /// <summary>False until the stored data has been loaded, so the empty state doesn't flash.</summary>
+    public bool IsLoaded { get; private set; }
+
+    public LoadStatus? LoadStatus { get; private set; }
+
+    /// <summary>Corrupt-data backups to offer for download (US-04 AC3, AC7).</summary>
+    public IReadOnlyList<StoredBackup> Backups { get; private set; } = [];
+
+    /// <summary>Shows the "changes won't be saved" warning (US-04 AC4, AC9, AC10).</summary>
+    public bool ChangesAreNotSaved { get; private set; }
+
     public event Action? Changed;
 
     /// <summary>Loads once, even if called concurrently. If loading fails, the next call tries again.</summary>
@@ -54,7 +65,7 @@ public sealed class HabitTrackerService : IDisposable
         if (result.Outcome == AddHabitOutcome.Added)
         {
             Log = result.Log;
-            await _store.SaveAsync(Log);
+            await SaveAsync();
         }
 
         DisplayedDate = today;
@@ -74,7 +85,7 @@ public sealed class HabitTrackerService : IDisposable
         if (saved)
         {
             Log = result.Log;
-            await _store.SaveAsync(Log);
+            await SaveAsync();
         }
 
         if (shownDate != today)
@@ -98,10 +109,18 @@ public sealed class HabitTrackerService : IDisposable
 
     private async Task LoadAndListenAsync()
     {
-        Log = await _store.LoadAsync();
+        var result = await _store.LoadAsync();
+        Log = result.Log;
+        LoadStatus = result.Status;
+        Backups = result.Backups;
+        ChangesAreNotSaved = !result.CanSave;
+        IsLoaded = true;
         await _focusEvents.StartAsync();
         Changed?.Invoke();
     }
+
+    /// <summary>A failed save keeps the change on screen and tries again on the next change (US-04 AC10).</summary>
+    private async Task SaveAsync() => ChangesAreNotSaved = !await _store.SaveAsync(Log);
 
     private void RefreshDisplayedDate()
     {
