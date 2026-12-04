@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Habit Tracker</title>
+    <base href="/" />
+    <link rel="preload" id="webassembly" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="HabitTracker.Web#[.{fingerprint}].styles.css" />
+    <script type="importmap"></script>
+</head>
+
+<body>
+    <div id="app">
+        <div class="loading-screen" role="status">
+            <p class="loading-title">Habit Tracker</p>
+            <div class="loading-bar" aria-hidden="true">
+                <div class="loading-bar-fill"></div>
+            </div>
+            <p class="loading-text">Loading<span class="loading-percent"></span></p>
+        </div>
+        <noscript>
+            <p class="loading-screen">Habit Tracker needs JavaScript turned on to run.</p>
+        </noscript>
+    </div>
+
+    <div id="blazor-error-ui" role="alert">
+        Something went wrong.
+        <a href="." class="reload">Reload</a>
+        <button type="button" class="dismiss" aria-label="Dismiss">×</button>
+    </div>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+</body>
+
+</html>

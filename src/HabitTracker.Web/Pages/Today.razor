@@ -1,0 +1,53 @@
+@page "/"
+@implements IDisposable
+@inject HabitTrackerService Tracker
+
+<PageTitle>Today · Habit Tracker</PageTitle>
+
+<header class="today-header">
+    <h1 tabindex="-1">Today</h1>
+    <p class="date">
+        <time datetime="@Tracker.DisplayedDate.ToString(DisplayFormats.IsoDate, CultureInfo.InvariantCulture)">@Tracker.DisplayedDate.ToLongDateString()</time>
+    </p>
+</header>
+
+<DateChangeMessage Notice="Tracker.Notice" OnDismiss="Tracker.DismissNotice" />
+
+<AddHabitForm OnAdd="Tracker.AddHabitAsync" />
+
+@if (Tracker.Log.Habits.Count == 0)
+{
+    <EmptyState />
+}
+else
+{
+    <section class="habits" aria-labelledby="habits-heading">
+        <div class="habits-heading-row">
+            <h2 id="habits-heading">Habits</h2>
+            <ProgressSummary Progress="Tracker.Progress" />
+        </div>
+        <ul>
+            @foreach (var habit in Tracker.Log.Habits)
+            {
+                <li @key="habit.Id">
+                    <HabitToggle Name="@habit.Name"
+                                 IsDone="Tracker.IsDone(habit)"
+                                 IsEnabled="Tracker.CanToggle(habit)"
+                                 OnToggle="() => Tracker.ToggleAsync(habit.Id)" />
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Tracker.Changed += OnTrackerChanged;
+        await Tracker.InitializeAsync();
+    }
+
+    private void OnTrackerChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Tracker.Changed -= OnTrackerChanged;
+}
