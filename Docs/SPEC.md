@@ -1,0 +1,149 @@
+# Habit Tracker: Specification
+
+Source of truth for behaviour. If code and this spec disagree, the spec wins
+(or gets changed deliberately). See `CLAUDE.md` for engineering rules.
+
+## Goal
+A simple, visually appealing habit tracker for one person, usable on mobile and
+desktop, with no backend and $0 ongoing cost.
+
+## Definitions
+| Term | Meaning |
+|---|---|
+| Day | The device's local calendar date (`DateOnly`). |
+| Today | The current local date. Re-checked when the app regains focus. |
+| Week | Monday to Sunday. |
+| Editable window | Today and the 7 days before it. Days in this window can be toggled. |
+| Active day | A day on or after the habit's creation date and not in the future. |
+| Completed day | A day with a recorded completion for that habit. |
+| Missed day | An active day before today with no completion. Today is never "missed". |
+
+## Decisions
+1. ✅ The week starts on **Monday**.
+2. ✅ Habit names must be **unique** (case-insensitive, ignoring surrounding spaces).
+3. ✅ You **can't** mark days before a habit was created, even inside the editable window. A habit's history starts on its creation date.
+4. ✅ Deleting a habit is **permanent** (confirmation, no undo, no archive).
+5. ✅ Today counts toward the completion rate **only once it's completed** (same as the streak rule).
+6. ✅ Renaming habits, reordering, reminders, habits that aren't daily, and sync are **out of scope** for v1.
+
+## Out of scope (v1)
+Accounts, sync between devices, notifications/reminders, habits that aren't daily
+(e.g. 3× per week), editing or renaming habits, reordering habits, categories,
+charts beyond what's described below.
+
+---
+
+## Build order
+| Slice | Stories |
+|---|---|
+| 1 | US-01 Create habit, US-02 Today view, US-03 Mark complete today |
+| 2 | US-04 Data persists |
+| 3 | US-05 Delete habit |
+| 4 | US-06 Weekly progress, US-07 Backfill |
+| 5 | US-08 History |
+| 6 | US-09 Statistics |
+| 7 | US-10 Export and import |
+
+---
+
+## US-01: Create a habit
+**As a** user **I want to** add a habit **so that** I can start tracking it.
+
+- **AC1:** Given I'm on the Today view, when I enter "Read 10 pages" and press Add (or Enter), then the habit appears in the list and the input clears.
+- **AC2:** Given I enter a name with leading or trailing spaces, then it's saved trimmed.
+- **AC3:** Given the name is empty or only spaces, then Add is disabled and nothing is created.
+- **AC4:** Given the name is longer than 50 characters, then I can't enter more than 50 and I see a character count.
+- **AC5:** Given a habit "Read" exists, when I add "  read ", then it isn't created and I see "You already have a habit with that name."
+- **AC6:** A new habit's creation date is today.
+
+## US-02: Today view
+**As a** user **I want to** see today's habits at a glance **so that** I know what's left to do.
+
+- **AC1:** Given I have habits, then the Today view shows today's date and each habit with its completion state for today.
+- **AC2:** Given I have no habits, then I see an empty state explaining how to add one, with the input focused.
+- **AC3:** Given I have 5 habits and 3 are completed today, then I see "3 of 5 done".
+- **AC4:** Habits are listed in the order they were created.
+- **AC5:** Given the app is open past midnight, when it regains focus or I interact with it, then "today" updates to the new date.
+
+## US-03: Mark a habit complete today
+**As a** user **I want to** tick off a habit **so that** my progress is recorded.
+
+- **AC1:** Given "Read" isn't completed today, when I tap it, then it shows as completed (not by colour alone) and the progress count updates.
+- **AC2:** Given "Read" is completed today, when I tap it again, then it is un-completed.
+- **AC3:** The toggle works with mouse, touch and keyboard (Space/Enter), and screen readers announce its state.
+- **AC4:** The tap target is at least 44×44px.
+
+## US-04: Data persists
+**As a** user **I want** my habits and completions saved **so that** I don't lose them when I close the browser.
+
+- **AC1:** Given I created habits and completions, when I reload or reopen the app in the same browser, then everything is unchanged.
+- **AC2:** Data is saved immediately after each change (no Save button).
+- **AC3:** Given the stored data is corrupt or can't be read, then the app keeps the original data in a backup key, starts empty, and shows a message explaining what happened with an option to download the backup.
+- **AC4:** Given storage is unavailable (e.g. blocked or full), then I see a persistent warning that changes won't be saved, and the app still works for the session.
+- **AC5:** Stored data includes a version number (see `CLAUDE.md` data rules).
+
+## US-05: Delete a habit
+**As a** user **I want to** remove a habit **so that** my list only has what I'm working on.
+
+- **AC1:** When I choose Delete on "Read", then I'm asked to confirm with a message naming the habit and saying its history will be deleted.
+- **AC2:** When I cancel, then nothing changes.
+- **AC3:** When I confirm, then the habit and all its completions are removed and stats and views update.
+- **AC4:** Delete is never triggered by a single accidental tap (it needs the confirmation step).
+
+## US-06: Weekly progress
+**As a** user **I want to** see this week at a glance **so that** I can see how consistent I'm being.
+
+- **AC1:** The week view shows a grid: habits as rows, Monday–Sunday of the current week as columns, with today highlighted.
+- **AC2:** Each cell shows one of: completed, missed, today (not yet done), future, or before the habit was created. Each state is distinguishable without colour.
+- **AC3:** Each habit row shows "X of Y" where Y is the number of active days so far this week.
+- **AC4:** The week shows an overall completion percentage across all habits for active days so far.
+- **AC5:** On a 375px screen, the grid fits without horizontal scrolling (habit names may be truncated with the full name available).
+
+## US-07: Backfill a missed day
+**As a** user **I want to** tick a day I forgot **so that** my record is accurate.
+
+- **AC1:** Given a day is in the editable window and is an active day, when I tap its cell, then it toggles completed and all stats update.
+- **AC2:** Given a day is outside the editable window, then its cell isn't interactive.
+- **AC3:** Future days and days before the habit's creation can't be toggled.
+
+## US-08: History
+**As a** user **I want to** look back over a habit's past **so that** I can see my long-term pattern.
+
+- **AC1:** When I open a habit, then I see a monthly calendar for the current month showing each day's state (as in US-06 AC2).
+- **AC2:** I can go to previous months back to the habit's creation month, and forward up to the current month (not beyond).
+- **AC3:** Each month shows "X of Y days completed" for its active days.
+- **AC4:** Days in the editable window can be toggled from the calendar (US-07 rules apply).
+
+## US-09: Statistics
+**As a** user **I want to** see streaks and completion rates **so that** I stay motivated.
+
+For each habit, show:
+- **AC1, Current streak:** the number of consecutive completed days ending today, or ending yesterday if today isn't completed. Today being incomplete doesn't break it.
+    - Completed Mon–Thu, today is Fri (not done) → 4.
+    - Completed Mon–Thu and Fri → 5.
+    - Completed Mon–Wed, missed Thu, today Fri (not done) → 0.
+- **AC2, Longest streak:** the longest run of consecutive completed days ever.
+- **AC3, Completion rate:** completed days ÷ active days before today, plus today if completed. Shown as a whole-number percent (rounded to nearest). If the denominator is 0 (created today, not done), show "—".
+    - Created 10 days ago (today is day 10), completed 6 of the previous 9 days, today not done → 6/9 = 67%.
+- **AC4, Total completions:** total completed days.
+- **AC5:** Stats update immediately after any toggle or backfill.
+- **AC6:** Streaks are correct across month and year boundaries and leap days (covered by tests).
+
+## US-10: Export and import
+**As a** user **I want to** back up and restore my data **so that** I don't lose it if my browser is cleared, and can move it to another device.
+
+- **AC1:** When I choose Export, then a file `habit-tracker-backup-YYYY-MM-DD.json` downloads with all habits and completions.
+- **AC2:** When I import a valid backup, then I see a summary ("4 habits, 120 completions") and a warning that it replaces my current data, and nothing changes until I confirm.
+- **AC3:** Given the file is invalid (not JSON, wrong shape, unknown future version), then I see an error and my data is unchanged.
+- **AC4:** Given the backup is from an older data version, then it's migrated on import.
+- **AC5:** The settings area tells me plainly that data is stored only in this browser on this device, and recommends exporting regularly.
+
+---
+
+## Non-functional requirements
+- **Responsive:** works from 375px wide up to desktop; designed mobile first.
+- **Accessible:** WCAG 2.2 AA: keyboard operable, visible focus, labels, contrast, no reliance on colour alone.
+- **Performance:** a custom loading screen shows while the WASM runtime downloads; after loading, interactions feel instant (< 100ms).
+- **Privacy:** no analytics, tracking or network calls after load. Data never leaves the device except via Export.
+- **Cost:** static hosting on GitHub Pages; $0/month.
+- **Themes:** follows the system light/dark setting.
