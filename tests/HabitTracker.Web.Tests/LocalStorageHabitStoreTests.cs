@@ -54,6 +54,16 @@ public class LocalStorageHabitStoreTests
         _storage.Items.Where(item => item.Key.StartsWith(BackupKeyPrefix, StringComparison.Ordinal))
             .ToDictionary();
 
+    // ---- Keys (ADR-0013) ----
+
+    [Fact]
+    public void Keys_are_unique_to_this_app_on_a_shared_origin()
+    {
+        // Literal on purpose: changing a key would leave existing users' data behind under the old one.
+        Assert.Equal("smeatond.habit-tracker-engineered.data", LocalStorageHabitStore.DataKey);
+        Assert.Equal("smeatond.habit-tracker-engineered.backup.", LocalStorageHabitStore.BackupKeyPrefix);
+    }
+
     // ---- Normal use (AC1, AC2, AC5) ----
 
     [Fact]

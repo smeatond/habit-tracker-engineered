@@ -11,7 +11,7 @@ questions are written into US-04 AC6–AC10.
 
 ## Decision
 - **Keys:** data in `habit-tracker.data`. Backups in
-  `habit-tracker.backup.<UTC timestamp>`, one key each, never overwritten. If the
+  `habit-tracker.backup.<UTC timestamp>` (names superseded by ADR-0013), one key each, never overwritten. If the
   key is already taken, a counter is added. A backup is only made if no existing
   backup has the same content.
 - **Shape (version 1):**

@@ -19,6 +19,8 @@ Known bugs not yet fixed are tracked in `docs/KNOWN-ISSUES.md`.
 - `dotnet test` — run all tests (must pass before any task is "done")
 - `dotnet build -warnaserror` — build with warnings treated as errors
 - `dotnet publish src/HabitTracker.Web -c Release -o publish` — production build
+- Deploy: push to `main`; `.github/workflows/deploy.yml` tests, publishes and
+  deploys to GitHub Pages (ADR-0013). Don't commit the Pages base path to `index.html`.
 
 ## Solution structure
 ```
@@ -39,6 +41,7 @@ tests/
   HabitTracker.Domain.Tests/   # xUnit
   HabitTracker.Web.Tests/      # bUnit + storage/browser tests (with a fake IJSRuntime)
 docs/
+.github/workflows/deploy.yml  # GitHub Pages deployment
 ```
 
 ## Workflow rules
