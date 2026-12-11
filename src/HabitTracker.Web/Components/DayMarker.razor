@@ -1,0 +1,29 @@
+@* Each state has its own shape as well as colour (US-06 AC2). *@
+<span class="mark @CssClass" aria-hidden="true">
+    @switch (State)
+    {
+        case DayState.Completed:
+            <svg viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            break;
+        case DayState.Missed:
+            <svg viewBox="0 0 24 24" focusable="false"><path d="M8 8l8 8M16 8l-8 8" /></svg>
+            break;
+        case DayState.BeforeCreation:
+            <svg viewBox="0 0 24 24" focusable="false"><path d="M8 12h8" /></svg>
+            break;
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public DayState State { get; set; }
+
+    private string CssClass => State switch
+    {
+        DayState.Completed => "completed",
+        DayState.Missed => "missed",
+        DayState.TodayNotDone => "not-done",
+        DayState.Future => "future",
+        _ => "before-creation",
+    };
+}

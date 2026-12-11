@@ -1,0 +1,44 @@
+.mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 2px solid var(--color-border);
+    border-radius: 0.375rem;
+    color: var(--color-text-muted);
+}
+
+.completed {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+}
+
+.not-done {
+    border-width: 3px;
+    border-color: var(--color-accent);
+}
+
+.future {
+    border-style: dashed;
+}
+
+.before-creation {
+    border-color: transparent;
+}
+
+svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.missed svg {
+    width: 1rem;
+    height: 1rem;
+}

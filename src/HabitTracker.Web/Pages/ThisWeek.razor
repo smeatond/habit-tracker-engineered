@@ -1,0 +1,119 @@
+@page "/week"
+@implements IDisposable
+@inject HabitTrackerService Tracker
+
+<PageTitle>This week · Habit Tracker</PageTitle>
+
+<header class="week-header">
+    <h1 tabindex="-1" @ref="_heading">This week</h1>
+    <p class="date-range">
+        <time datetime="@IsoDate(Tracker.DisplayedWeek[0])">@DayAndMonth(Tracker.DisplayedWeek[0])</time>
+        –
+        <time datetime="@IsoDate(Tracker.DisplayedWeek[^1])">@DayAndMonth(Tracker.DisplayedWeek[^1])</time>
+    </p>
+</header>
+
+<StorageMessages LoadStatus="Tracker.LoadStatus" ChangesAreNotSaved="Tracker.ChangesAreNotSaved" Backups="Tracker.Backups" />
+
+<DateChangeMessage Notice="Tracker.Notice" OnDismiss="DismissNoticeAsync" />
+
+@if (!Tracker.IsLoaded)
+{
+    <p class="loading" role="status">Loading your habits…</p>
+}
+else if (Tracker.Log.Habits.Count == 0)
+{
+    <div class="week-empty">
+        <h2>No habits yet</h2>
+        <p><a href="./">Add a habit on the Today page</a> to see your week here.</p>
+    </div>
+}
+else
+{
+    <p class="week-overall" role="status">
+        Overall:
+        @if (Tracker.WeekProgress.Percent is { } percent)
+        {
+            <strong>@percent%</strong>
+        }
+        else
+        {
+            <strong aria-hidden="true">—</strong><span class="visually-hidden">no days to count yet</span>
+        }
+    </p>
+
+    <div class="week-grid">
+        <div class="day-headers" aria-hidden="true">
+            @foreach (var day in Tracker.DisplayedWeek)
+            {
+                var isToday = day == Tracker.DisplayedDate;
+                <span class="day-header @(isToday ? "today" : "")">
+                    <span>@day.ToString(DisplayFormats.DayName, CultureInfo.CurrentCulture)</span>
+                    <span>@day.Day</span>
+                    @if (isToday)
+                    {
+                        <span class="today-label">Today</span>
+                    }
+                </span>
+            }
+        </div>
+
+        <ul class="week-rows">
+            @foreach (var habit in Tracker.Log.Habits)
+            {
+                var nameId = $"habit-{habit.Id.Value}";
+                var progress = Tracker.WeekProgressFor(habit);
+                <li class="week-row" @key="habit.Id">
+                    <div class="row-heading">
+                        <h2 class="habit-name" id="@nameId">@habit.Name</h2>
+                        <span class="row-progress">@progress.Done of @progress.ActiveDays days</span>
+                    </div>
+                    <div class="cells" role="group" aria-labelledby="@nameId">
+                        @foreach (var day in Tracker.DisplayedWeek)
+                        {
+                            <WeekCell @key="day"
+                                      Day="day"
+                                      State="Tracker.StateOn(habit, day)"
+                                      CanToggle="Tracker.CanToggle(habit, day)"
+                                      IsToday="day == Tracker.DisplayedDate"
+                                      OnToggle="() => Tracker.ToggleAsync(habit.Id, day)" />
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    </div>
+
+    <ul class="legend" aria-label="Key">
+        <li><DayMarker State="DayState.Completed" /> Done</li>
+        <li><DayMarker State="DayState.Missed" /> Missed</li>
+        <li><DayMarker State="DayState.TodayNotDone" /> Today, not done yet</li>
+        <li><DayMarker State="DayState.Future" /> Upcoming</li>
+        <li><DayMarker State="DayState.BeforeCreation" /> Before the habit started</li>
+    </ul>
+}
+
+@code {
+    private ElementReference _heading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Tracker.Changed += OnTrackerChanged;
+        await Tracker.InitializeAsync();
+    }
+
+    // The Dismiss button disappears, so move focus somewhere predictable instead of the top of the page.
+    private async Task DismissNoticeAsync()
+    {
+        Tracker.DismissNotice();
+        await _heading.FocusAsync();
+    }
+
+    private static string IsoDate(DateOnly day) => day.ToString(DisplayFormats.IsoDate, CultureInfo.InvariantCulture);
+
+    private static string DayAndMonth(DateOnly day) => day.ToString(DisplayFormats.DayMonth, CultureInfo.CurrentCulture);
+
+    private void OnTrackerChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Tracker.Changed -= OnTrackerChanged;
+}

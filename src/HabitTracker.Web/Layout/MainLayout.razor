@@ -1,5 +1,10 @@
 @inherits LayoutComponentBase
 
+<nav class="site-nav" aria-label="Main">
+    <NavLink href="./" Match="NavLinkMatch.All">Today</NavLink>
+    <NavLink href="week">Week</NavLink>
+</nav>
+
 <main class="page">
     @Body
 </main>

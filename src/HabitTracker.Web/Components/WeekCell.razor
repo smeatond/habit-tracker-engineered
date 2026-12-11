@@ -1,0 +1,46 @@
+@* Toggle labels stay the same when pressed, so screen readers announce the change as "pressed". *@
+@if (CanToggle)
+{
+    <button type="button"
+            class="week-cell @(IsToday ? "today" : "")"
+            aria-label="@Label"
+            aria-pressed="@(State == DayState.Completed ? "true" : "false")"
+            @onclick="OnToggle">
+        <DayMarker State="State" />
+    </button>
+}
+else
+{
+    <span class="week-cell">
+        <DayMarker State="State" />
+        <span class="visually-hidden">@Label, @Description</span>
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public DateOnly Day { get; set; }
+
+    [Parameter, EditorRequired]
+    public DayState State { get; set; }
+
+    [Parameter]
+    public bool CanToggle { get; set; }
+
+    [Parameter]
+    public bool IsToday { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggle { get; set; }
+
+    private string Label
+    {
+        get
+        {
+            var date = Day.ToString(DisplayFormats.ShortDate, CultureInfo.CurrentCulture);
+            return IsToday ? $"{date}, today" : date;
+        }
+    }
+
+    private string Description => State == DayState.BeforeCreation ? "before this habit was created" : "upcoming";
+}

@@ -109,9 +109,10 @@ charts beyond what's described below.
 
 - **AC1:** The week view shows a grid: habits as rows, Monday–Sunday of the current week as columns, with today highlighted.
 - **AC2:** Each cell shows one of: completed, missed, today (not yet done), future, or before the habit was created. Each state is distinguishable without colour.
-- **AC3:** Each habit row shows "X of Y" where Y is the number of active days so far this week.
-- **AC4:** The week shows an overall completion percentage across all habits for active days so far.
+- **AC3:** Each habit row shows "X of Y" where Y is the number of active days so far this week. "So far" **includes today**, even before it's completed (so on Monday morning a habit shows "0 of 1"). This differs on purpose from the completion rate (Decision 5).
+- **AC4:** The week shows an overall completion percentage across all habits for active days so far (as in AC3): total completed days ÷ total active days, as a whole-number percent rounded to nearest. If there are no active days, show "—".
 - **AC5:** On narrow screens, each habit's name sits on its own line above its 7 day cells. At 375px there is no truncation and no horizontal scrolling, and every cell keeps a 44×44px tap target.
+- **AC6:** The week view is its own page, reached from a "Today | Week" navigation shown on every page (ADR-0009).
 
 ## US-07: Backfill a missed day
 **As a** user **I want to** tick a day I forgot **so that** my record is accurate.
@@ -119,6 +120,7 @@ charts beyond what's described below.
 - **AC1:** Given a day is in the editable window and is an active day, when I tap its cell, then it toggles completed and all stats update.
 - **AC2:** Given a day is outside the editable window, then its cell isn't interactive. (This applies in History only: every day of the current week is always inside the editable window.)
 - **AC3:** Future days and days before the habit's creation can't be toggled.
+- **AC4:** Given the date has changed since the week was drawn, when I tap a cell, then the tap applies to that cell's date if it's still in the editable window (judged against the real today), the view refreshes to the new today, and I see the same message as US-03 AC6, naming the tapped date ("Saved for Wed 2 Dec. It's now Mon 7 Dec." or the "not saved" version).
 
 > **Note:** Until slice 5 (History), backfill is only reachable for days in the current week. Editable days from the previous week can't be reached from the week view.
 
