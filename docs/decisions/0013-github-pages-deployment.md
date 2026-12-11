@@ -18,6 +18,12 @@ could use them too.
   `gh-pages` branch. Every push to `main` restores in locked mode, builds with
   warnings as errors, runs the tests, publishes in Release, and deploys
   `publish/wwwroot`. If a step fails, nothing is deployed.
+- **Pin the exact SDK** in `global.json` (`rollForward: disable`). The SDK
+  decides the implicit package versions in the lock files and the WebAssembly
+  runtime shipped with the app. With roll-forward, CI picked up whatever newer
+  SDK the runner had, and the locked restore failed (NU1004). Moving to a new
+  SDK is now a deliberate change: update `global.json` and regenerate the lock
+  files in the same PR.
 - **Fix the base path in CI only.** The workflow changes `<base href="/" />`
   to `/<repo name>/` in the published `index.html`, and the step fails if
   that replacement didn't happen. The source keeps `/`, so `dotnet watch`
