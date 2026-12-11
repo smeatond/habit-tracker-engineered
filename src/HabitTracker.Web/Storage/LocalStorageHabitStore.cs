@@ -65,6 +65,28 @@ public sealed class LocalStorageHabitStore : IHabitStore, IAsyncDisposable
         }
     }
 
+    public async Task<bool> DeleteBackupsAsync(IReadOnlyList<StoredBackup> backups)
+    {
+        if (_module is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            foreach (var backup in backups)
+            {
+                await _module.InvokeVoidAsync("removeItem", backup.Key);
+            }
+            return true;
+        }
+        catch (JSException exception)
+        {
+            _logger.LogWarning(exception, "Deleting backups failed.");
+            return false;
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_module is not null)

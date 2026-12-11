@@ -1,0 +1,119 @@
+h1 {
+    margin: 0;
+    font-size: 1.75rem;
+}
+
+section {
+    display: grid;
+    gap: var(--space-3);
+}
+
+/* Keeps the Delete button its natural size instead of stretching across the page. */
+.backups {
+    justify-items: start;
+}
+
+h2 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+h3 {
+    margin: 0;
+    font-size: 1.125rem;
+    overflow-wrap: anywhere;
+}
+
+p {
+    margin: 0;
+}
+
+.storage-notice {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-inline-start: 4px solid var(--color-accent);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+}
+
+.loading {
+    color: var(--color-text-muted);
+}
+
+.export,
+.import {
+    display: grid;
+    gap: var(--space-1);
+    justify-items: start;
+}
+
+label {
+    font-weight: 600;
+}
+
+/* The picker's own button is styled by the browser; this keeps the whole control a comfortable tap target. */
+.import ::deep input[type="file"] {
+    max-width: 100%;
+    min-height: var(--tap-size);
+    padding: var(--space-2);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+}
+
+button {
+    min-width: var(--tap-size);
+    min-height: var(--tap-size);
+    padding: 0 var(--space-4);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.export button {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: 600;
+}
+
+.import-confirm {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 2px solid var(--color-danger);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+}
+
+.confirm {
+    border-color: var(--color-danger);
+    background: var(--color-danger);
+    color: var(--color-on-danger);
+    font-weight: 600;
+}
+
+.export-error,
+.import-error,
+.backups-error {
+    color: var(--color-danger);
+    font-weight: 600;
+}
+
+.import-status:empty,
+.import-error-region:empty {
+    display: none;
+}

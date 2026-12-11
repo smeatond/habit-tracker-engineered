@@ -29,6 +29,10 @@
                     <button type="button" @onclick="() => DownloadAsync(backup)">@DownloadLabel(i)</button>
                 }
             </div>
+            @if (LinkToSettings)
+            {
+                <p>When you no longer need them, you can delete backups in <a href="settings">Settings</a>.</p>
+            }
             @if (_downloadFailed)
             {
                 <p class="download-error">The backup couldn't be downloaded. Please try again.</p>
@@ -48,6 +52,10 @@
 
     [Parameter]
     public IReadOnlyList<StoredBackup> Backups { get; set; } = [];
+
+    /// <summary>Off on the Settings page itself, where backups are deleted (US-10 AC6).</summary>
+    [Parameter]
+    public bool LinkToSettings { get; set; } = true;
 
     private string DownloadLabel(int index) =>
         Backups.Count == 1 ? "Download backup" : $"Download backup {index + 1} of {Backups.Count}";

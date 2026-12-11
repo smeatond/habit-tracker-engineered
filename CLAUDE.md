@@ -32,7 +32,8 @@ src/
                            # that touches localStorage.
     Browser/               # Small wrappers over other browser features, each
                            # behind an interface: tab visibility/focus events,
-                           # file download, file read for import, modal dialogs.
+                           # file download, modal dialogs. (Import files are
+                           # read with Blazor's InputFile, ADR-0012.)
     wwwroot/
 tests/
   HabitTracker.Domain.Tests/   # xUnit

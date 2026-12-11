@@ -155,7 +155,7 @@ else
         await _heading.FocusAsync();
     }
 
-    private static string Days(int count) => count == 1 ? "1 day" : $"{count} days";
+    private static string Days(int count) => Plural.Count(count, "day", "days");
 
     private void OnTrackerChanged() => InvokeAsync(StateHasChanged);
 

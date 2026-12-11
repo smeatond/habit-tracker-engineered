@@ -23,4 +23,6 @@ public sealed class FailingOnceHabitStore : IHabitStore
     }
 
     public Task<bool> SaveAsync(HabitLog log) => _inner.SaveAsync(log);
+
+    public Task<bool> DeleteBackupsAsync(IReadOnlyList<StoredBackup> backups) => _inner.DeleteBackupsAsync(backups);
 }

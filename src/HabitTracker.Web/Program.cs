@@ -15,6 +15,8 @@ builder.Services.AddSingleton<IAppFocusEvents, BrowserAppFocusEvents>();
 builder.Services.AddSingleton<IFileDownload, BrowserFileDownload>();
 builder.Services.AddSingleton<IModalDialog, BrowserModalDialog>();
 builder.Services.AddSingleton<BackupDownloader>();
+builder.Services.AddSingleton<DataExporter>();
+builder.Services.AddSingleton<ImportFileReader>();
 builder.Services.AddSingleton<HabitTrackerService>();
 
 await builder.Build().RunAsync();
