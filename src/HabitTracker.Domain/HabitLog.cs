@@ -143,6 +143,24 @@ public sealed record HabitLog
         return new MonthProgress(done, activeDays);
     }
 
+    public HabitStats StatsFor(Habit habit, DateOnly today)
+    {
+        var completedDays = _completions
+            .Where(c => c.HabitId == habit.Id && c.Day <= today)
+            .Select(c => c.Day)
+            .Order()
+            .ToList();
+
+        var isTodayDone = IsCompleted(habit.Id, today);
+        var activeDaysBeforeToday = Math.Max(0, today.DayNumber - habit.CreatedOn.DayNumber);
+
+        return new HabitStats(
+            CurrentStreak(habit, today, isTodayDone),
+            LongestStreak(completedDays),
+            completedDays.Count,
+            activeDaysBeforeToday + (isTodayDone ? 1 : 0));
+    }
+
     /// <summary>All habits' active days added together, so a habit created mid-week weighs less.</summary>
     public WeekProgress WeekProgress(DateOnly today)
     {
@@ -169,6 +187,29 @@ public sealed record HabitLog
     {
         var activeDays = days.Where(day => day <= today && habit.IsActiveOn(day)).ToList();
         return (activeDays.Count(day => IsCompleted(habit.Id, day)), activeDays.Count);
+    }
+
+    /// <summary>Counts back from today, or from yesterday while today isn't done yet (US-09 AC1).</summary>
+    private int CurrentStreak(Habit habit, DateOnly today, bool isTodayDone)
+    {
+        var streak = 0;
+        for (var day = isTodayDone ? today : today.AddDays(-1); IsCompleted(habit.Id, day); day = day.AddDays(-1))
+        {
+            streak++;
+        }
+        return streak;
+    }
+
+    private static int LongestStreak(IReadOnlyList<DateOnly> sortedDays)
+    {
+        var longest = 0;
+        var run = 0;
+        for (var i = 0; i < sortedDays.Count; i++)
+        {
+            run = i > 0 && sortedDays[i - 1].AddDays(1) == sortedDays[i] ? run + 1 : 1;
+            longest = Math.Max(longest, run);
+        }
+        return longest;
     }
 
     private static bool HasDuplicateIds(IReadOnlyList<Habit> habits) =>

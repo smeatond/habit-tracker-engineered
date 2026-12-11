@@ -254,4 +254,52 @@ public class HistoryPageTests : BunitContext
 
         Assert.Single(cut.FindComponents<StorageMessages>());
     }
+
+    private static string Stat(IRenderedComponent<HabitHistory> cut, string name) =>
+        cut.FindAll(".stats dl > div").Single(d => d.QuerySelector("dt")!.TextContent == name).QuerySelector("dd")!.TextContent;
+
+    [Fact]
+    public async Task Shows_the_habits_statistics()
+    {
+        var cut = await RenderHistoryAsync(Friday20Nov, new DateOnly(2026, 11, 20), new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 2));
+
+        // 20 Nov to 2 Dec is 13 days before today; today isn't done, so it doesn't count yet.
+        Assert.Equal("2 days", Stat(cut, "Current streak"));
+        Assert.Equal("2 days", Stat(cut, "Longest streak"));
+        Assert.Equal("23%", Stat(cut, "Completion rate"));
+        Assert.Equal("3", Stat(cut, "Total completions"));
+    }
+
+    [Fact]
+    public async Task Statistics_update_immediately_after_a_toggle()
+    {
+        var cut = await RenderHistoryAsync(Friday20Nov, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 2));
+
+        Cell(cut, "Thu 3 Dec, today").Click();
+
+        Assert.Equal("3 days", Stat(cut, "Current streak"));
+        Assert.Equal("3 days", Stat(cut, "Longest streak"));
+        Assert.Equal("21%", Stat(cut, "Completion rate"));
+        Assert.Equal("3", Stat(cut, "Total completions"));
+    }
+
+    [Fact]
+    public async Task A_single_day_streak_is_singular()
+    {
+        var cut = await RenderHistoryAsync(Friday20Nov, new DateOnly(2026, 12, 2));
+
+        Assert.Equal("1 day", Stat(cut, "Current streak"));
+    }
+
+    [Fact]
+    public async Task A_habit_created_today_and_not_done_shows_a_dash_for_its_rate()
+    {
+        var cut = await RenderHistoryAsync(Thursday3Dec);
+
+        var rate = cut.FindAll(".stats dd")[2];
+        Assert.Equal("—", rate.QuerySelector("[aria-hidden='true']")!.TextContent);
+        Assert.Equal("no days to count yet", rate.QuerySelector(".visually-hidden")!.TextContent);
+        Assert.Equal("0 days", Stat(cut, "Current streak"));
+        Assert.Equal("0", Stat(cut, "Total completions"));
+    }
 }

@@ -19,6 +19,7 @@ else
     var months = Tracker.HistoryMonthsFor(habit);
     var month = months.Clamp(_chosenMonth ?? Tracker.DisplayedDate);
     var progress = Tracker.MonthProgressFor(habit, month);
+    var stats = Tracker.StatsFor(habit);
 
     <PageTitle>@habit.Name · History · Habit Tracker</PageTitle>
 
@@ -30,6 +31,35 @@ else
     <StorageMessages LoadStatus="Tracker.LoadStatus" ChangesAreNotSaved="Tracker.ChangesAreNotSaved" Backups="Tracker.Backups" />
 
     <DateChangeMessage Notice="Tracker.Notice" OnDismiss="DismissNoticeAsync" />
+
+    <section class="stats" aria-labelledby="stats-heading">
+        <h2 id="stats-heading" class="visually-hidden">Statistics</h2>
+        <dl>
+            <div>
+                <dt>Current streak</dt>
+                <dd>@Days(stats.CurrentStreak)</dd>
+            </div>
+            <div>
+                <dt>Longest streak</dt>
+                <dd>@Days(stats.LongestStreak)</dd>
+            </div>
+            <div>
+                <dt>Completion rate</dt>
+                @if (stats.CompletionRatePercent is { } percent)
+                {
+                    <dd>@percent%</dd>
+                }
+                else
+                {
+                    <dd><span aria-hidden="true">—</span><span class="visually-hidden">no days to count yet</span></dd>
+                }
+            </div>
+            <div>
+                <dt>Total completions</dt>
+                <dd>@stats.TotalCompletions</dd>
+            </div>
+        </dl>
+    </section>
 
     <section class="month" aria-labelledby="month-heading">
         <div class="month-nav">
@@ -124,6 +154,8 @@ else
         Tracker.DismissNotice();
         await _heading.FocusAsync();
     }
+
+    private static string Days(int count) => count == 1 ? "1 day" : $"{count} days";
 
     private void OnTrackerChanged() => InvokeAsync(StateHasChanged);
 
