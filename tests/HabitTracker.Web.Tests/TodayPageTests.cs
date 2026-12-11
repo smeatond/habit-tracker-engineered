@@ -411,4 +411,16 @@ public class TodayPageTests : BunitContext
 
         Assert.Equal("1-day streak", cut.Find(".habit-toggle .streak").TextContent);
     }
+
+    [Fact]
+    public void A_habit_that_is_not_active_yet_shows_no_streak()
+    {
+        var cut = RenderWithHabits("Read");
+        _time.SetMiddayOn(Thursday.AddDays(-1));
+
+        _focusEvents.RaiseFocusRegained();
+
+        cut.WaitForAssertion(() => Assert.True(cut.Find(".habit-toggle").HasAttribute("disabled")));
+        Assert.Empty(cut.FindAll(".habit-toggle .streak"));
+    }
 }

@@ -16,7 +16,9 @@ behind when the device clock goes back (ADR-0002).
 - On Today the streak sits inside the toggle button but is hidden from its
   accessible name and given as its description (`aria-describedby`), so the
   button's name doesn't change when it's pressed. On narrow screens it wraps
-  below the habit's name.
+  below the habit's name. A habit that isn't active yet (the clock went back
+  to before its creation, US-03 AC7) shows no streak, because its row is
+  disabled.
 - Every statistic counts only days up to today, the same way the calendar shows
   days after today as future rather than done. The product owner chose this.
   The stored completions are kept and count again once the clock catches up.
