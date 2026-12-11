@@ -8,8 +8,10 @@ namespace HabitTracker.Web.Storage;
 public sealed class LocalStorageHabitStore : IHabitStore, IAsyncDisposable
 {
     public const string ModulePath = "./js/storage.js";
-    public const string DataKey = "habit-tracker.data";
-    public const string BackupKeyPrefix = "habit-tracker.backup.";
+    /// <summary>Namespaced by GitHub owner and repo, because every Pages site of an owner shares one origin's localStorage (ADR-0013).</summary>
+    private const string KeyNamespace = "smeatond.habit-tracker-engineered.";
+    public const string DataKey = KeyNamespace + "data";
+    public const string BackupKeyPrefix = KeyNamespace + "backup.";
 
     private const string BackupTimestampFormat = "yyyyMMdd'T'HHmmssfff'Z'";
 
