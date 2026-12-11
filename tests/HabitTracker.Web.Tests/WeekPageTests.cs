@@ -79,7 +79,7 @@ public class WeekPageTests : BunitContext
 
         var rows = cut.FindAll(".week-row");
         Assert.Equal(["Run", "Read"], rows.Select(r => r.QuerySelector(".habit-name")!.TextContent));
-        Assert.All(rows, r => Assert.Equal(7, r.QuerySelectorAll(".week-cell").Length));
+        Assert.All(rows, r => Assert.Equal(7, r.QuerySelectorAll(".day-cell").Length));
     }
 
     [Fact]
@@ -90,6 +90,26 @@ public class WeekPageTests : BunitContext
         var row = Row(cut, "Read");
         var nameId = row.QuerySelector(".habit-name")!.Id;
         Assert.Equal(nameId, row.QuerySelector("[role=group]")!.GetAttribute("aria-labelledby"));
+    }
+
+    [Fact]
+    public async Task Each_habit_name_links_to_its_history()
+    {
+        var cut = await RenderWithHabitsCreatedOnAsync(Monday, "Read");
+
+        var habit = (await _store.LoadAsync()).Log.Habits[0];
+        Assert.Equal($"habit/{habit.Id.Value}", Row(cut, "Read").QuerySelector(".habit-name a")!.GetAttribute("href"));
+    }
+
+    [Fact]
+    public async Task Each_habit_name_link_says_it_opens_history_without_renaming_the_row()
+    {
+        var cut = await RenderWithHabitsCreatedOnAsync(Monday, "Read", "Run");
+
+        var descriptionId = Row(cut, "Read").QuerySelector(".habit-name a")!.GetAttribute("aria-describedby");
+        Assert.Equal("Opens history", cut.Find($"#{descriptionId}").TextContent);
+        Assert.Equal(descriptionId, Row(cut, "Run").QuerySelector(".habit-name a")!.GetAttribute("aria-describedby"));
+        Assert.Equal("Read", Row(cut, "Read").QuerySelector(".habit-name")!.TextContent);
     }
 
     [Fact]

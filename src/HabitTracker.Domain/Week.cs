@@ -7,8 +7,11 @@ public static class Week
 
     public static IReadOnlyList<DateOnly> DaysContaining(DateOnly day)
     {
-        var daysSinceMonday = ((int)day.DayOfWeek - (int)DayOfWeek.Monday + DaysInWeek) % DaysInWeek;
-        var monday = day.AddDays(-daysSinceMonday);
+        var monday = day.AddDays(-DaysSinceMonday(day));
         return Enumerable.Range(0, DaysInWeek).Select(monday.AddDays).ToList();
     }
+
+    /// <summary>0 for Monday up to 6 for Sunday.</summary>
+    public static int DaysSinceMonday(DateOnly day) =>
+        ((int)day.DayOfWeek - (int)DayOfWeek.Monday + DaysInWeek) % DaysInWeek;
 }

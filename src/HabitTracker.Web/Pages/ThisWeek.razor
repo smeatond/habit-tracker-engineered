@@ -42,6 +42,9 @@ else
         }
     </p>
 
+    @* Describes the name links without changing the name, which also labels each row's group of days. *@
+    <span id="history-link-description" class="visually-hidden">Opens history</span>
+
     <div class="week-grid">
         <div class="day-headers" aria-hidden="true">
             @foreach (var day in Tracker.DisplayedWeek)
@@ -65,13 +68,13 @@ else
                 var progress = Tracker.WeekProgressFor(habit);
                 <li class="week-row" @key="habit.Id">
                     <div class="row-heading">
-                        <h2 class="habit-name" id="@nameId">@habit.Name</h2>
+                        <h2 class="habit-name" id="@nameId"><a href="@HistoryLink.For(habit)" aria-describedby="history-link-description">@habit.Name</a></h2>
                         <span class="row-progress">@progress.Done of @progress.ActiveDays days</span>
                     </div>
                     <div class="cells" role="group" aria-labelledby="@nameId">
                         @foreach (var day in Tracker.DisplayedWeek)
                         {
-                            <WeekCell @key="day"
+                            <DayCell @key="day"
                                       Day="day"
                                       State="Tracker.StateOn(habit, day)"
                                       CanToggle="Tracker.CanToggle(habit, day)"
@@ -84,13 +87,7 @@ else
         </ul>
     </div>
 
-    <ul class="legend" aria-label="Key">
-        <li><DayMarker State="DayState.Completed" /> Done</li>
-        <li><DayMarker State="DayState.Missed" /> Missed</li>
-        <li><DayMarker State="DayState.TodayNotDone" /> Today, not done yet</li>
-        <li><DayMarker State="DayState.Future" /> Upcoming</li>
-        <li><DayMarker State="DayState.BeforeCreation" /> Before the habit started</li>
-    </ul>
+    <DayStateLegend />
 }
 
 @code {

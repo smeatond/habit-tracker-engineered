@@ -18,6 +18,15 @@ public class WeekTests
         Assert.Equal(DateOnly.Parse(expectedMonday, CultureInfo.InvariantCulture), days[0]);
     }
 
+    [Theory]
+    [InlineData("2026-11-30", 0)] // Monday
+    [InlineData("2026-12-01", 1)] // Tuesday
+    [InlineData("2026-12-06", 6)] // Sunday
+    public void Days_since_monday_counts_from_the_start_of_the_week(string day, int expected)
+    {
+        Assert.Equal(expected, Week.DaysSinceMonday(DateOnly.Parse(day, CultureInfo.InvariantCulture)));
+    }
+
     [Fact]
     public void A_week_is_seven_consecutive_days_from_monday_to_sunday()
     {

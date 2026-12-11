@@ -2,16 +2,24 @@
 @if (CanToggle)
 {
     <button type="button"
-            class="week-cell @(IsToday ? "today" : "")"
+            class="day-cell @(IsToday ? "today" : "")"
             aria-label="@Label"
             aria-pressed="@(State == DayState.Completed ? "true" : "false")"
             @onclick="OnToggle">
+        @if (ShowDayNumber)
+        {
+            <span class="day-number" aria-hidden="true">@Day.Day</span>
+        }
         <DayMarker State="State" />
     </button>
 }
 else
 {
-    <span class="week-cell">
+    <span class="day-cell @(IsToday ? "today" : "")">
+        @if (ShowDayNumber)
+        {
+            <span class="day-number" aria-hidden="true">@Day.Day</span>
+        }
         <DayMarker State="State" />
         <span class="visually-hidden">@Label, @Description</span>
     </span>
@@ -30,6 +38,10 @@ else
     [Parameter]
     public bool IsToday { get; set; }
 
+    /// <summary>Shows the day of the month in the cell, for a calendar without a header row per day.</summary>
+    [Parameter]
+    public bool ShowDayNumber { get; set; }
+
     [Parameter]
     public EventCallback OnToggle { get; set; }
 
@@ -42,5 +54,13 @@ else
         }
     }
 
-    private string Description => State == DayState.BeforeCreation ? "before this habit was created" : "upcoming";
+    // Done and missed days are read-only outside the editable window, e.g. in History (US-07 AC2).
+    private string Description => State switch
+    {
+        DayState.Completed => "done",
+        DayState.Missed => "missed",
+        DayState.BeforeCreation => "before this habit was created",
+        DayState.TodayNotDone => "not done yet",
+        _ => "upcoming",
+    };
 }

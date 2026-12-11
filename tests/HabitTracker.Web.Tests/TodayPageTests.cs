@@ -90,6 +90,17 @@ public class TodayPageTests : BunitContext
     }
 
     [Fact]
+    public void Each_habit_links_to_its_history_with_a_name_that_says_which_habit()
+    {
+        var cut = RenderWithHabits("Read");
+
+        var link = cut.Find(".history-link");
+        var habit = Services.GetRequiredService<HabitTrackerService>().Log.Habits[0];
+        Assert.Equal($"habit/{habit.Id.Value}", link.GetAttribute("href"));
+        Assert.Equal("History for Read", link.TextContent);
+    }
+
+    [Fact]
     public void Shows_how_many_habits_are_done_today()
     {
         var cut = RenderWithHabits("A", "B", "C", "D", "E");

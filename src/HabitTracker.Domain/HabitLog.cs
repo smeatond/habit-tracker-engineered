@@ -87,7 +87,7 @@ public sealed record HabitLog
 
     public ToggleResult Toggle(HabitId habitId, DateOnly day, DateOnly today)
     {
-        var habit = _habits.FirstOrDefault(h => h.Id == habitId)
+        var habit = FindHabit(habitId)
             ?? throw new ArgumentException($"No habit with id {habitId.Value}.", nameof(habitId));
 
         if (!CanToggle(habit, day, today))
@@ -115,6 +115,8 @@ public sealed record HabitLog
         return new HabitLog(habits, _completions.Where(c => c.HabitId != habitId).ToImmutableHashSet());
     }
 
+    public Habit? FindHabit(HabitId habitId) => _habits.FirstOrDefault(h => h.Id == habitId);
+
     public bool IsCompleted(HabitId habitId, DateOnly day) => _completions.Contains(new Completion(habitId, day));
 
     /// <summary>A day can be changed if the habit existed then and it's in the editable window (US-07).</summary>
@@ -131,8 +133,14 @@ public sealed record HabitLog
 
     public WeekProgress WeekProgressFor(Habit habit, DateOnly today)
     {
-        var activeDays = Week.DaysContaining(today).Where(day => day <= today && habit.IsActiveOn(day)).ToList();
-        return new WeekProgress(activeDays.Count(day => IsCompleted(habit.Id, day)), activeDays.Count);
+        var (done, activeDays) = CountSoFar(habit, Week.DaysContaining(today), today);
+        return new WeekProgress(done, activeDays);
+    }
+
+    public MonthProgress MonthProgressFor(Habit habit, DateOnly month, DateOnly today)
+    {
+        var (done, activeDays) = CountSoFar(habit, Month.DaysContaining(month), today);
+        return new MonthProgress(done, activeDays);
     }
 
     /// <summary>All habits' active days added together, so a habit created mid-week weighs less.</summary>
@@ -154,6 +162,13 @@ public sealed record HabitLog
     {
         var validation = HabitName.Validate(habit.Name);
         return validation.Status == HabitNameStatus.Valid && validation.TrimmedName == habit.Name;
+    }
+
+    /// <summary>Active days up to and including today, whether or not today is done yet (US-06 AC3, ADR-0010).</summary>
+    private (int Done, int ActiveDays) CountSoFar(Habit habit, IEnumerable<DateOnly> days, DateOnly today)
+    {
+        var activeDays = days.Where(day => day <= today && habit.IsActiveOn(day)).ToList();
+        return (activeDays.Count(day => IsCompleted(habit.Id, day)), activeDays.Count);
     }
 
     private static bool HasDuplicateIds(IReadOnlyList<Habit> habits) =>

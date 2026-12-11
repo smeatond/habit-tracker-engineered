@@ -89,27 +89,17 @@ h2 {
     overflow-wrap: anywhere;
 }
 
+/* The name opens the habit's history (ADR-0010), so it needs a full-size tap target. */
+.habit-name a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-size);
+}
+
 .row-progress {
     color: var(--color-text-muted);
     font-size: 0.875rem;
     white-space: nowrap;
-}
-
-.legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    color: var(--color-text-muted);
-    font-size: 0.875rem;
-}
-
-.legend li {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
 }
 
 /* Wider screens: the name sits beside its days, under a matching header row. */

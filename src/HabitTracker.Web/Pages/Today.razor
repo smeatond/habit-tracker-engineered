@@ -46,6 +46,7 @@ else
                                      IsDone="Tracker.IsDone(habit)"
                                      IsEnabled="Tracker.CanToggle(habit)"
                                      OnToggle="() => Tracker.ToggleAsync(habit.Id)" />
+                        <a class="history-link" href="@HistoryLink.For(habit)">History<span class="visually-hidden"> for @habit.Name</span></a>
                         @if (_isEditing)
                         {
                             <DeleteHabitButton Name="@habit.Name" OnConfirm="() => DeleteAsync(habit)" />
