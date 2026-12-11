@@ -101,6 +101,14 @@ public class HistoryPageTests : BunitContext
     }
 
     [Fact]
+    public async Task A_month_with_one_active_day_is_singular()
+    {
+        var cut = await RenderHistoryAsync(Thursday3Dec);
+
+        Assert.Equal("0 of 1 day completed", cut.Find(".month-progress").TextContent);
+    }
+
+    [Fact]
     public async Task Can_go_back_to_the_creation_month_and_no_further()
     {
         var cut = await RenderHistoryAsync(Friday20Nov, Friday20Nov);

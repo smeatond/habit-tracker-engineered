@@ -129,7 +129,7 @@ charts beyond what's described below.
 
 - **AC1:** When I open a habit, then I see a monthly calendar for the current month showing each day's state (as in US-06 AC2).
 - **AC2:** I can go to previous months back to the habit's creation month, and forward up to the current month (not beyond).
-- **AC3:** Each month shows "X of Y days completed" for its active days.
+- **AC3:** Each month shows "X of Y days completed" ("day" when Y is 1) for its active days.
 - **AC4:** Days in the editable window can be toggled from the calendar (US-07 rules apply).
 
 ## US-09: Statistics

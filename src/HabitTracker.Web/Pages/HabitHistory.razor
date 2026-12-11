@@ -81,7 +81,7 @@ else
             </button>
         </div>
 
-        <p class="month-progress" role="status">@progress.Done of @progress.ActiveDays days completed</p>
+        <p class="month-progress" role="status">@progress.Done of @Days(progress.ActiveDays) completed</p>
 
         <div class="day-headers" aria-hidden="true">
             @foreach (var day in Week.DaysContaining(month))
