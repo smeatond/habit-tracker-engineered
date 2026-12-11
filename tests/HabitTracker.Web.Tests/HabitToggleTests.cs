@@ -45,4 +45,24 @@ public class HabitToggleTests : BunitContext
 
         Assert.True(cut.Find("button").HasAttribute("disabled"));
     }
+
+    [Fact]
+    public void The_streak_describes_the_button_without_changing_its_name()
+    {
+        var cut = Render<HabitToggle>(ps => ps.Add(p => p.Name, "Read").Add(p => p.Streak, 4));
+
+        var streak = cut.Find(".streak");
+        Assert.Equal("4-day streak", streak.TextContent);
+        Assert.Equal("true", streak.GetAttribute("aria-hidden"));
+        Assert.Equal(streak.Id, cut.Find("button").GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public void Without_a_streak_nothing_is_shown_or_described()
+    {
+        var cut = Render<HabitToggle>(ps => ps.Add(p => p.Name, "Read"));
+
+        Assert.Empty(cut.FindAll(".streak"));
+        Assert.False(cut.Find("button").HasAttribute("aria-describedby"));
+    }
 }

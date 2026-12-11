@@ -69,6 +69,8 @@ public sealed class HabitTrackerService : IDisposable
 
     public MonthProgress MonthProgressFor(Habit habit, DateOnly month) => Log.MonthProgressFor(habit, month, DisplayedDate);
 
+    public HabitStats StatsFor(Habit habit) => Log.StatsFor(habit, DisplayedDate);
+
     /// <summary>The months the habit's history can show, up to the month of the displayed date (US-08 AC2).</summary>
     public HistoryMonths HistoryMonthsFor(Habit habit) => HistoryMonths.For(habit, DisplayedDate);
 

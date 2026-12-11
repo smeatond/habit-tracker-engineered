@@ -77,3 +77,28 @@ h2 {
 .calendar ::deep .day-cell {
     min-height: calc(var(--tap-size) + 1rem);
 }
+
+.stats dl {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-2);
+    margin: 0;
+}
+
+.stats dl > div {
+    padding: var(--space-2) var(--space-3);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+}
+
+.stats dt {
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+}
+
+.stats dd {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}

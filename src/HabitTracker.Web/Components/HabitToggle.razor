@@ -2,6 +2,7 @@
         class="habit-toggle"
         aria-pressed="@(IsDone ? "true" : "false")"
         disabled="@(!IsEnabled)"
+        aria-describedby="@(Streak is null ? null : StreakId)"
         @onclick="OnToggle">
     <span class="check" aria-hidden="true">
         @if (IsDone)
@@ -12,6 +13,11 @@
         }
     </span>
     <span class="name">@Name</span>
+    @* Hidden from the name and given as the description instead, so the button's name doesn't change when it's pressed. *@
+    @if (Streak is { } streak)
+    {
+        <span class="streak" id="@StreakId" aria-hidden="true">@(streak)-day streak</span>
+    }
 </button>
 
 @code {
@@ -26,4 +32,12 @@
 
     [Parameter]
     public EventCallback OnToggle { get; set; }
+
+    /// <summary>The current streak (US-09 AC1), or null to leave it out.</summary>
+    [Parameter]
+    public int? Streak { get; set; }
+
+    private readonly string _idPrefix = $"habit-toggle-{Guid.NewGuid():N}";
+
+    private string StreakId => $"{_idPrefix}-streak";
 }

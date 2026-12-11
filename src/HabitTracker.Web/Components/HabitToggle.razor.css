@@ -1,7 +1,8 @@
 .habit-toggle {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-1) var(--space-3);
     width: 100%;
     min-height: var(--tap-size);
     padding: var(--space-2) var(--space-3);
@@ -49,6 +50,15 @@ svg {
     stroke-linejoin: round;
 }
 
+/* The basis leaves the name room to read on narrow screens; the streak wraps below it instead. */
 .name {
+    flex: 1 1 10rem;
     overflow-wrap: anywhere;
+}
+
+.streak {
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
 }
