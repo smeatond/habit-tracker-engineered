@@ -4,6 +4,7 @@ A simple, mobile-friendly habit tracker. Blazor WebAssembly, runs fully in the
 browser. No backend, no database, $0 hosting.
 The spec is the source of truth: `docs/SPEC.md` (user stories + acceptance criteria).
 Architecture decisions live in `docs/decisions/` (one short ADR per decision).
+Known bugs not yet fixed are tracked in `docs/KNOWN-ISSUES.md`.
 
 ## Stack (do not change without an ADR)
 - .NET 10 (LTS), Blazor WebAssembly **standalone** (no ASP.NET Core host).
