@@ -152,6 +152,18 @@ public sealed class HabitTrackerService : IDisposable
     /// <returns>False if they couldn't all be deleted; they're still offered then.</returns>
     public async Task<bool> DeleteBackupsAsync()
     {
+        // Until the first save, the corrupt data is still stored and the next load would back it up again.
+        // Replacing it is safe: its only other copy is the backup being deleted.
+        if (LoadStatus == Storage.LoadStatus.Corrupt)
+        {
+            await SaveAsync();
+            if (ChangesAreNotSaved)
+            {
+                Changed?.Invoke();
+                return false;
+            }
+        }
+
         var deleted = await _store.DeleteBackupsAsync(Backups);
         if (deleted)
         {

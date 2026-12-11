@@ -108,6 +108,12 @@
 
     private async Task CheckImportAsync(InputFileChangeEventArgs args)
     {
+        // Some browsers send a change with no file when the picker is reopened and cancelled.
+        if (args.FileCount != 1)
+        {
+            return;
+        }
+
         _pendingImport = null;
         _importError = null;
         _importStatus = "";

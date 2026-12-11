@@ -8,7 +8,8 @@ public sealed class FakeBrowserFile(string name, string contents) : IBrowserFile
 {
     private readonly byte[] _bytes = Encoding.UTF8.GetBytes(contents);
 
-    public bool ReadFails { get; init; }
+    /// <summary>Thrown when the file is read, like a file moved or deleted after it was picked.</summary>
+    public Exception? ReadError { get; init; }
 
     public string Name => name;
 
@@ -20,7 +21,7 @@ public sealed class FakeBrowserFile(string name, string contents) : IBrowserFile
 
     /// <summary>Throws like the browser does if the file is bigger than allowed or can't be read.</summary>
     public Stream OpenReadStream(long maxAllowedSize = 512000, CancellationToken cancellationToken = default) =>
-        ReadFails || Size > maxAllowedSize
-            ? throw new IOException("The file couldn't be read.")
-            : new MemoryStream(_bytes);
+        ReadError is not null ? throw ReadError
+        : Size > maxAllowedSize ? throw new IOException("Supplied file is larger than the maximum allowed size.")
+        : new MemoryStream(_bytes);
 }

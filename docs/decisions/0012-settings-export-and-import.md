@@ -37,6 +37,11 @@ reading the import file.
   after one confirmation. It reuses the modal from ADR-0008, which was moved out
   of `DeleteHabitButton` into a shared `ConfirmDeleteButton`. The store deletes
   only the backups it was given, so a backup made since in another tab is kept.
+- **Deleting after a corrupt load:** until the first save, the corrupt data is
+  still in the data key, and the next load would back it up again. So if this
+  session's load was corrupt, the current data is saved first, replacing it.
+  That's safe because its only other copy is the backup being deleted. If the
+  save fails, nothing is deleted.
 
 ## Consequences
 - The nav has three links; they still fit at 375px.

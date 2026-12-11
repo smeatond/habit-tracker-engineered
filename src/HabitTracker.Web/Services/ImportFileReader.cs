@@ -1,6 +1,7 @@
 using HabitTracker.Domain;
 using HabitTracker.Web.Storage;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.JSInterop;
 
 namespace HabitTracker.Web.Services;
 
@@ -32,7 +33,8 @@ public sealed class ImportFileReader(ILogger<ImportFileReader> logger)
             using var reader = new StreamReader(stream);
             contents = await reader.ReadToEndAsync();
         }
-        catch (IOException exception)
+        // The browser reports a file it can't read, e.g. one moved since it was picked, as a JSException.
+        catch (Exception exception) when (exception is IOException or JSException)
         {
             logger.LogWarning(exception, "Import file {FileName} couldn't be read.", file.Name);
             return new ImportCheck(ImportOutcome.Invalid, HabitLog.Empty);

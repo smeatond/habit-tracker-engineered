@@ -2,6 +2,7 @@ using HabitTracker.Domain;
 using HabitTracker.Tests;
 using HabitTracker.Web.Services;
 using HabitTracker.Web.Storage;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HabitTracker.Web.Tests;
 
@@ -105,6 +106,36 @@ public class HabitTrackerServiceDataTests
         var deleted = await _service.DeleteBackupsAsync();
 
         Assert.False(deleted);
+        Assert.Equal([FirstBackup], _service.Backups);
+    }
+
+    [Fact]
+    public async Task Deleted_backups_of_data_loaded_as_corrupt_stay_gone_after_a_reload()
+    {
+        var storage = new FakeBrowserStorage();
+        storage.Items[LocalStorageHabitStore.DataKey] = "{ not json";
+        LocalStorageHabitStore CreateStore() => new(storage, _time, NullLogger<LocalStorageHabitStore>.Instance);
+        var service = new HabitTrackerService(CreateStore(), _time, new FakeAppFocusEvents());
+        await service.InitializeAsync();
+
+        await service.DeleteBackupsAsync();
+        var reloaded = await CreateStore().LoadAsync();
+
+        Assert.Equal(LoadStatus.Loaded, reloaded.Status);
+        Assert.Empty(reloaded.Backups);
+    }
+
+    [Fact]
+    public async Task Backups_of_data_loaded_as_corrupt_are_kept_if_it_cannot_be_replaced()
+    {
+        _store.LoadResult = new LoadResult(LoadStatus.Corrupt, HabitLog.Empty, [FirstBackup]);
+        await _service.InitializeAsync();
+        _store.SavesSucceed = false;
+
+        var deleted = await _service.DeleteBackupsAsync();
+
+        Assert.False(deleted);
+        Assert.Empty(_store.DeletedBackups);
         Assert.Equal([FirstBackup], _service.Backups);
     }
 }

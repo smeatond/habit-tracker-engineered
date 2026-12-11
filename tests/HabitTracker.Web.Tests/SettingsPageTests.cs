@@ -242,6 +242,20 @@ public class SettingsPageTests : BunitContext
     }
 
     [Fact]
+    public void A_change_with_no_file_leaves_the_last_result_alone()
+    {
+        var cut = RenderWith(HabitLog.Empty);
+        Upload(cut, "not json");
+
+        // bUnit can't upload zero files, so raise the change event the browser sends after a cancelled picker.
+        var picker = cut.FindComponent<InputFile>().Instance;
+        cut.InvokeAsync(() => picker.OnChange.InvokeAsync(new InputFileChangeEventArgs([])));
+
+        Assert.Single(cut.FindAll(".import-error"));
+        Assert.Empty(cut.FindAll(".import-confirm"));
+    }
+
+    [Fact]
     public void Import_errors_are_in_a_live_region_that_is_there_from_the_start()
     {
         var cut = RenderWith(HabitLog.Empty);

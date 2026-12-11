@@ -2,6 +2,7 @@ using HabitTracker.Domain;
 using HabitTracker.Web.Services;
 using HabitTracker.Web.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.JSInterop;
 
 namespace HabitTracker.Web.Tests;
 
@@ -102,10 +103,17 @@ public class ImportFileReaderTests
         Assert.Equal(ImportOutcome.Invalid, check.Outcome);
     }
 
-    [Fact]
-    public async Task A_file_the_browser_cannot_read_is_invalid()
+    public static TheoryData<Exception> ReadErrors() =>
+    [
+        new IOException("The stream was closed."),
+        new JSException("NotReadableError: The requested file could not be read."),
+    ];
+
+    [Theory]
+    [MemberData(nameof(ReadErrors))]
+    public async Task A_file_the_browser_cannot_read_is_invalid(Exception readError)
     {
-        var file = new FakeBrowserFile("backup.json", HabitLogJson.Write(HabitLog.Empty)) { ReadFails = true };
+        var file = new FakeBrowserFile("backup.json", HabitLogJson.Write(HabitLog.Empty)) { ReadError = readError };
 
         var check = await _reader.ReadAsync(file);
 
