@@ -22,7 +22,7 @@ public sealed class FakeBrowserStorage : IJSRuntime
 
     public bool ReadsFail { get; set; }
 
-    /// <summary>Writes to matching keys throw, like a full quota.</summary>
+    /// <summary>Writes and removals for matching keys throw, like a full quota or blocked storage.</summary>
     public Predicate<string> WritesFailFor { get; set; } = _ => false;
 
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
@@ -53,7 +53,8 @@ public sealed class FakeBrowserStorage : IJSRuntime
             {
                 "getItem" => Read(() => storage.Items.GetValueOrDefault(key)),
                 "keysStartingWith" => Read(() => storage.Items.Keys.Where(k => k.StartsWith(key, StringComparison.Ordinal)).ToArray()),
-                "setItem" => Write(key, (string)args[1]!),
+                "setItem" => Write(key, () => storage.Items[key] = (string)args[1]!),
+                "removeItem" => Write(key, () => storage.Items.Remove(key)),
                 _ => throw new InvalidOperationException($"Unexpected module call: {identifier}"),
             };
             return ValueTask.FromResult((TValue)result!);
@@ -64,14 +65,14 @@ public sealed class FakeBrowserStorage : IJSRuntime
         private T Read<T>(Func<T> read) =>
             storage.ReadsFail ? throw new JSException("SecurityError: The operation is insecure.") : read();
 
-        private object? Write(string key, string value)
+        private object? Write(string key, Action write)
         {
             storage.WriteAttempts.Add(key);
             if (storage.WritesFailFor(key))
             {
                 throw new JSException("QuotaExceededError: The quota has been exceeded.");
             }
-            storage.Items[key] = value;
+            write();
             return null;
         }
     }

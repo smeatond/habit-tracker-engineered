@@ -126,4 +126,25 @@ public class StorageMessagesTests : BunitContext
         Assert.Single(cut.FindAll(".storage-warning"));
         Assert.Single(cut.FindAll(".storage-backup"));
     }
+
+    [Fact]
+    public void The_backup_message_says_where_backups_can_be_deleted()
+    {
+        var cut = RenderMessages(LoadStatus.Corrupt, backups: FirstBackup);
+
+        var link = cut.Find(".storage-backup a");
+        Assert.Equal("settings", link.GetAttribute("href"));
+        Assert.Equal("Settings", link.TextContent);
+    }
+
+    [Fact]
+    public void The_settings_link_can_be_left_out_on_the_settings_page()
+    {
+        var cut = Render<StorageMessages>(parameters => parameters
+            .Add(p => p.LoadStatus, LoadStatus.Corrupt)
+            .Add(p => p.Backups, [FirstBackup])
+            .Add(p => p.LinkToSettings, false));
+
+        Assert.Empty(cut.FindAll(".storage-backup a"));
+    }
 }

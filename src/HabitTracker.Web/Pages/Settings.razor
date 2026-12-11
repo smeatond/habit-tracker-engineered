@@ -1,0 +1,186 @@
+@page "/settings"
+@using Microsoft.AspNetCore.Components.Forms
+@implements IDisposable
+@inject HabitTrackerService Tracker
+@inject DataExporter Exporter
+@inject ImportFileReader ImportReader
+
+<PageTitle>Settings · Habit Tracker</PageTitle>
+
+<h1 tabindex="-1" @ref="_heading">Settings</h1>
+
+<StorageMessages LoadStatus="Tracker.LoadStatus" ChangesAreNotSaved="Tracker.ChangesAreNotSaved" Backups="Tracker.Backups" LinkToSettings="false" />
+
+<section class="data" aria-labelledby="data-heading">
+    <h2 id="data-heading" tabindex="-1" @ref="_dataHeading">Your data</h2>
+    <div class="storage-notice">
+        <p>Your habits are stored only in this browser on this device. They aren't copied anywhere else, so clearing your browser data deletes them.</p>
+        <p>Export your data regularly to keep a backup. You can import it again here or on another device.</p>
+    </div>
+
+    @* Exporting or importing before the stored habits arrive would use or be overwritten by an empty list. *@
+    @if (!Tracker.IsLoaded)
+    {
+        <p class="loading" role="status">Loading your habits…</p>
+    }
+    else
+    {
+        <div class="export">
+            <button type="button" @onclick="ExportAsync">Export data</button>
+            @if (_exportFailed)
+            {
+                <p class="export-error" role="alert">The export couldn't be downloaded. Please try again.</p>
+            }
+        </div>
+
+        <div class="import">
+            <label for="import-file">Import a backup file</label>
+            @* A new key after each import replaces the picker, so the same file can be chosen again. *@
+            <InputFile id="import-file" accept=".json,application/json" OnChange="CheckImportAsync" @key="_importPickerKey" />
+        </div>
+
+        @if (_pendingImport is { } pending)
+        {
+            <div class="import-confirm" role="group" aria-labelledby="import-heading">
+                <h3 id="import-heading" tabindex="-1" @ref="_importHeading">Import “@_importFileName”?</h3>
+                <p>It has @Summary(pending).</p>
+                <p><strong>This replaces all your current habits and history.</strong> It can't be undone, so export your data first if you might want it back.</p>
+                <div class="actions">
+                    <button type="button" class="cancel" @onclick="CancelImportAsync">Cancel</button>
+                    <button type="button" class="confirm" @onclick="ConfirmImportAsync">Replace my data</button>
+                </div>
+            </div>
+        }
+    }
+
+    @* Both live regions stay in the page so screen readers announce a message when it appears. *@
+    <div class="import-error-region" role="alert">
+        @if (_importError is not null)
+        {
+            <p class="import-error">@_importError</p>
+        }
+    </div>
+    <p class="import-status" role="status">@_importStatus</p>
+</section>
+
+@if (Tracker.Backups.Count > 0)
+{
+    var count = Tracker.Backups.Count;
+
+    <section class="backups" aria-labelledby="backups-heading">
+        <h2 id="backups-heading" tabindex="-1" @ref="_backupsHeading">Corrupt-data backups</h2>
+        <p>@(count == 1 ? "A copy of saved data that couldn't be read is" : $"{count} copies of saved data that couldn't be read are") kept in this browser. Download from the message above if you want to keep a copy, then delete.</p>
+        <ConfirmDeleteButton Title="@(count == 1 ? "Delete the backup?" : $"Delete {count} backups?")"
+                             Description="Download first if you want to keep a copy. This can't be undone."
+                             OnConfirm="DeleteBackupsAsync">
+            @(count == 1 ? "Delete backup" : "Delete backups")
+        </ConfirmDeleteButton>
+        @if (_deleteFailed)
+        {
+            <p class="backups-error" role="alert">@(count == 1 ? "The backup couldn't" : "The backups couldn't") be deleted. Please try again.</p>
+        }
+    </section>
+}
+<p class="backups-status visually-hidden" role="status">@_backupsStatus</p>
+
+@code {
+    private ElementReference _heading;
+    private ElementReference _dataHeading;
+    private ElementReference _importHeading;
+    private ElementReference _backupsHeading;
+    private bool _exportFailed;
+    private HabitLog? _pendingImport;
+    private string _importFileName = "";
+    private string? _importError;
+    private string _importStatus = "";
+    private int _importPickerKey;
+    private bool _focusImportHeading;
+    private bool _deleteFailed;
+    private string _backupsStatus = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Tracker.Changed += OnTrackerChanged;
+        await Tracker.InitializeAsync();
+    }
+
+    private async Task ExportAsync() => _exportFailed = !await Exporter.ExportAsync(Tracker.Log);
+
+    private async Task CheckImportAsync(InputFileChangeEventArgs args)
+    {
+        _pendingImport = null;
+        _importError = null;
+        _importStatus = "";
+        _importFileName = args.File.Name;
+
+        var check = await ImportReader.ReadAsync(args.File);
+        switch (check.Outcome)
+        {
+            case ImportOutcome.Ready:
+                _pendingImport = check.Log;
+                _focusImportHeading = true;
+                break;
+            case ImportOutcome.NewerVersion:
+                _importError = $"“{_importFileName}” was exported by a newer version of Habit Tracker. Reload the page to get the latest version, then try again. Your data hasn't changed.";
+                break;
+            default:
+                _importError = $"“{_importFileName}” isn't a Habit Tracker backup, or it's damaged. Your data hasn't changed.";
+                break;
+        }
+    }
+
+    // The confirmation disappears, so move focus somewhere predictable instead of the top of the page.
+    private async Task CancelImportAsync()
+    {
+        _pendingImport = null;
+        _importPickerKey++;
+        await _dataHeading.FocusAsync();
+    }
+
+    private async Task ConfirmImportAsync()
+    {
+        // A second tap can arrive while the first import is still saving.
+        if (_pendingImport is not { } log)
+        {
+            return;
+        }
+
+        _pendingImport = null;
+        _importPickerKey++;
+        await Tracker.ImportAsync(log);
+        _importStatus = $"Imported {Summary(log)}.";
+        await _dataHeading.FocusAsync();
+    }
+
+    // The dialog closes either way, and after a delete the section is gone too, so move focus somewhere predictable.
+    private async Task DeleteBackupsAsync()
+    {
+        var count = Tracker.Backups.Count;
+        _backupsStatus = "";
+        _deleteFailed = !await Tracker.DeleteBackupsAsync();
+        if (_deleteFailed)
+        {
+            await _backupsHeading.FocusAsync();
+            return;
+        }
+
+        _backupsStatus = count == 1 ? "Backup deleted." : "Backups deleted.";
+        await _heading.FocusAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusImportHeading)
+        {
+            _focusImportHeading = false;
+            await _importHeading.FocusAsync();
+        }
+    }
+
+    private static string Summary(HabitLog log) =>
+        $"{Plural.Count(log.Habits.Count, "habit", "habits")}, {Plural.Count(log.Completions.Count, "completion", "completions")}";
+
+    private void OnTrackerChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Tracker.Changed -= OnTrackerChanged;
+}

@@ -138,6 +138,29 @@ public sealed class HabitTrackerService : IDisposable
         Changed?.Invoke();
     }
 
+    /// <summary>Replaces all habits and completions with a checked backup (US-10 AC2).</summary>
+    public async Task ImportAsync(HabitLog log)
+    {
+        Notice = null;
+        DisplayedDate = _timeProvider.GetLocalToday();
+        Log = log;
+        await SaveAsync();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Deletes the corrupt-data backups on offer, which hides the message about them (US-10 AC6).</summary>
+    /// <returns>False if they couldn't all be deleted; they're still offered then.</returns>
+    public async Task<bool> DeleteBackupsAsync()
+    {
+        var deleted = await _store.DeleteBackupsAsync(Backups);
+        if (deleted)
+        {
+            Backups = [];
+            Changed?.Invoke();
+        }
+        return deleted;
+    }
+
     public void DismissNotice()
     {
         Notice = null;

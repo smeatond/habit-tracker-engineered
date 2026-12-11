@@ -14,6 +14,12 @@ public sealed class FakeHabitStore : IHabitStore
 
     public int SaveAttempts { get; private set; }
 
+    public HabitLog? LastSaved { get; private set; }
+
+    public bool DeletesSucceed { get; set; } = true;
+
+    public List<StoredBackup> DeletedBackups { get; } = [];
+
     /// <summary>Makes the next load wait until the returned source is completed.</summary>
     public TaskCompletionSource<LoadResult> HoldNextLoad() => _pendingLoad = new TaskCompletionSource<LoadResult>();
 
@@ -22,6 +28,19 @@ public sealed class FakeHabitStore : IHabitStore
     public Task<bool> SaveAsync(HabitLog log)
     {
         SaveAttempts++;
+        if (SavesSucceed)
+        {
+            LastSaved = log;
+        }
         return Task.FromResult(SavesSucceed);
+    }
+
+    public Task<bool> DeleteBackupsAsync(IReadOnlyList<StoredBackup> backups)
+    {
+        if (DeletesSucceed)
+        {
+            DeletedBackups.AddRange(backups);
+        }
+        return Task.FromResult(DeletesSucceed);
     }
 }

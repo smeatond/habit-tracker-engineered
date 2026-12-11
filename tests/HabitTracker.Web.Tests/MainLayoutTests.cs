@@ -14,19 +14,20 @@ public class MainLayoutTests : BunitContext
     }
 
     [Fact]
-    public void Links_to_today_and_this_week_in_a_labelled_nav()
+    public void Links_to_today_this_week_and_settings_in_a_labelled_nav()
     {
         var cut = RenderAt("");
 
         var nav = cut.Find("nav");
         Assert.Equal("Main", nav.GetAttribute("aria-label"));
-        Assert.Equal(["Today", "Week"], nav.QuerySelectorAll("a").Select(a => a.TextContent));
-        Assert.Equal(["./", "week"], nav.QuerySelectorAll("a").Select(a => a.GetAttribute("href")));
+        Assert.Equal(["Today", "Week", "Settings"], nav.QuerySelectorAll("a").Select(a => a.TextContent));
+        Assert.Equal(["./", "week", "settings"], nav.QuerySelectorAll("a").Select(a => a.GetAttribute("href")));
     }
 
     [Theory]
     [InlineData("", "Today")]
     [InlineData("week", "Week")]
+    [InlineData("settings", "Settings")]
     public void Marks_the_current_page_without_relying_on_colour(string relativeUri, string currentLink)
     {
         var cut = RenderAt(relativeUri);

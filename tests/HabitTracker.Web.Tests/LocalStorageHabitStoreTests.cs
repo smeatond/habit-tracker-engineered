@@ -338,6 +338,68 @@ public class LocalStorageHabitStoreTests
         Assert.Equal(existing, _storage.Items[DataKey]);
     }
 
+    // ---- Deleting backups (US-10 AC6) ----
+
+    [Fact]
+    public async Task Deleting_backups_removes_them_and_keeps_the_data()
+    {
+        var log = SampleLog();
+        _storage.Items[DataKey] = HabitLogJson.Write(log);
+        _storage.Items[BackupKeyPrefix + "first"] = NotJson;
+        _storage.Items[BackupKeyPrefix + "second"] = "[]";
+        var store = CreateStore();
+        var loaded = await store.LoadAsync();
+
+        var deleted = await store.DeleteBackupsAsync(loaded.Backups);
+        var reloaded = await CreateStore().LoadAsync();
+
+        Assert.True(deleted);
+        Assert.Empty(StoredBackups());
+        Assert.Empty(reloaded.Backups);
+        AssertSameLog(log, reloaded.Log);
+    }
+
+    [Fact]
+    public async Task Deleting_backups_keeps_one_made_since_they_were_loaded()
+    {
+        _storage.Items[BackupKeyPrefix + "shown"] = NotJson;
+        var store = CreateStore();
+        var loaded = await store.LoadAsync();
+        _storage.Items[BackupKeyPrefix + "newer"] = "[]";
+
+        await store.DeleteBackupsAsync(loaded.Backups);
+
+        Assert.Equal([BackupKeyPrefix + "newer"], StoredBackups().Keys);
+    }
+
+    [Fact]
+    public async Task Deleting_backups_that_fails_returns_false_and_keeps_them()
+    {
+        _storage.Items[BackupKeyPrefix + "first"] = NotJson;
+        var store = CreateStore();
+        var loaded = await store.LoadAsync();
+        _storage.WritesFailFor = _ => true;
+
+        var deleted = await store.DeleteBackupsAsync(loaded.Backups);
+
+        Assert.False(deleted);
+        Assert.Single(StoredBackups());
+    }
+
+    [Fact]
+    public async Task Deleting_backups_when_storage_could_not_be_opened_returns_false()
+    {
+        _storage.Items[BackupKeyPrefix + "first"] = NotJson;
+        _storage.ImportFails = true;
+        var store = CreateStore();
+        await store.LoadAsync();
+
+        var deleted = await store.DeleteBackupsAsync([new StoredBackup(BackupKeyPrefix + "first", NotJson)]);
+
+        Assert.False(deleted);
+        Assert.Single(StoredBackups());
+    }
+
     // ---- Save fails during the session (AC10) ----
 
     [Fact]

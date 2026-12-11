@@ -15,4 +15,6 @@ public sealed class InMemoryHabitStore : IHabitStore
         _log = log;
         return Task.FromResult(true);
     }
+
+    public Task<bool> DeleteBackupsAsync(IReadOnlyList<StoredBackup> backups) => Task.FromResult(true);
 }
