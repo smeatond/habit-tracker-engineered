@@ -76,7 +76,7 @@ else
                                       State="Tracker.StateOn(habit, day)"
                                       CanToggle="Tracker.CanToggle(habit, day)"
                                       IsToday="day == Tracker.DisplayedDate"
-                                      OnToggle="() => Tracker.ToggleAsync(habit.Id, day)" />
+                                      OnToggle="() => ToggleAsync(habit.Id, day)" />
                         }
                     </div>
                 </li>
@@ -107,6 +107,17 @@ else
     {
         Tracker.DismissNotice();
         await _heading.FocusAsync();
+    }
+
+    // A late tap can move the view to a new week, removing the tapped button, so focus doesn't fall back to the body.
+    private async Task ToggleAsync(HabitId habitId, DateOnly day)
+    {
+        var weekStart = Tracker.DisplayedWeek[0];
+        await Tracker.ToggleAsync(habitId, day);
+        if (Tracker.DisplayedWeek[0] != weekStart)
+        {
+            await _heading.FocusAsync();
+        }
     }
 
     private static string IsoDate(DateOnly day) => day.ToString(DisplayFormats.IsoDate, CultureInfo.InvariantCulture);

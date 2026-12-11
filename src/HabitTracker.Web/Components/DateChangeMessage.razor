@@ -18,11 +18,11 @@
 
     private static string MessageFor(DateChangeNotice notice)
     {
-        var shown = Format(notice.ShownDate);
+        var tapped = Format(notice.TappedDate);
         var today = Format(notice.NewToday);
         return notice.Saved
-            ? $"Saved for {shown}. It's now {today}."
-            : $"Not saved: {shown} can no longer be changed. It's now {today}.";
+            ? $"Saved for {tapped}. It's now {today}."
+            : $"Not saved: {tapped} can no longer be changed. It's now {today}.";
     }
 
     private static string Format(DateOnly day) => day.ToString(DisplayFormats.ShortDate, CultureInfo.CurrentCulture);

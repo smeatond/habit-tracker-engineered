@@ -6,6 +6,7 @@ using HabitTracker.Web.Pages;
 using HabitTracker.Web.Services;
 using HabitTracker.Web.Storage;
 using HabitTracker.Web.Components;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HabitTracker.Web.Tests;
@@ -178,12 +179,50 @@ public class WeekPageTests : BunitContext
     public async Task Dismissing_the_message_moves_focus_to_the_heading()
     {
         var cut = await RenderWithHabitsCreatedOnAsync(Monday, "Read");
-        _time.SetMiddayOn(NextMonday);
+        var headingRefId = HeadingRefId(cut);
+        // Same week, so the tap itself doesn't move focus.
+        _time.SetMiddayOn(Thursday.AddDays(1));
         Cell(cut, "Read", "Wed 2 Dec").Click();
 
         cut.Find(".date-change button").Click();
 
-        JSInterop.VerifyFocusAsyncInvoke();
+        Assert.Equal(headingRefId, FocusedElement().Id);
+    }
+
+    [Fact]
+    public async Task A_tap_after_the_week_has_changed_moves_focus_to_the_heading()
+    {
+        var cut = await RenderWithHabitsCreatedOnAsync(Monday, "Read");
+        var headingRefId = HeadingRefId(cut);
+        _time.SetMiddayOn(NextMonday);
+
+        Cell(cut, "Read", "Wed 2 Dec").Click();
+
+        Assert.Equal(headingRefId, FocusedElement().Id);
+    }
+
+    [Fact]
+    public async Task A_tap_in_the_same_week_leaves_focus_on_the_tapped_day()
+    {
+        var cut = await RenderWithHabitsCreatedOnAsync(Monday, "Read");
+        _time.SetMiddayOn(Thursday.AddDays(1));
+
+        Cell(cut, "Read", "Wed 2 Dec").Click();
+
+        JSInterop.VerifyNotInvoke(FocusIdentifier);
+    }
+
+    // The JS function Blazor calls for ElementReference.FocusAsync, which bUnit records.
+    private const string FocusIdentifier = "Blazor._internal.domWrapper.focus";
+
+    private ElementReference FocusedElement() => (ElementReference)JSInterop.VerifyFocusAsyncInvoke().Arguments[0]!;
+
+    // bUnit writes a ref's id only in the markup of the render that created the element, so call this straight after.
+    private static string HeadingRefId(IRenderedComponent<ThisWeek> cut)
+    {
+        var id = cut.Find("h1").GetAttribute("blazor:elementReference");
+        Assert.False(string.IsNullOrEmpty(id));
+        return id;
     }
 
     [Fact]
