@@ -112,7 +112,9 @@ else
     {
         if (monthsToMove < 0 ? months.HasBefore(month) : months.HasAfter(month))
         {
-            _chosenMonth = month.AddMonths(monthsToMove);
+            // Back on the current month, follow the displayed date again (ADR-0010).
+            var next = month.AddMonths(monthsToMove);
+            _chosenMonth = next == months.Latest ? null : next;
         }
     }
 

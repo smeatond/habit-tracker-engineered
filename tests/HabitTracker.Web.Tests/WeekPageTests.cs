@@ -102,6 +102,17 @@ public class WeekPageTests : BunitContext
     }
 
     [Fact]
+    public async Task Each_habit_name_link_says_it_opens_history_without_renaming_the_row()
+    {
+        var cut = await RenderWithHabitsCreatedOnAsync(Monday, "Read", "Run");
+
+        var descriptionId = Row(cut, "Read").QuerySelector(".habit-name a")!.GetAttribute("aria-describedby");
+        Assert.Equal("Opens history", cut.Find($"#{descriptionId}").TextContent);
+        Assert.Equal(descriptionId, Row(cut, "Run").QuerySelector(".habit-name a")!.GetAttribute("aria-describedby"));
+        Assert.Equal("Read", Row(cut, "Read").QuerySelector(".habit-name")!.TextContent);
+    }
+
+    [Fact]
     public async Task Days_up_to_today_are_buttons_and_later_days_are_not()
     {
         var cut = await RenderWithHabitsCreatedOnAsync(Monday, "Read");

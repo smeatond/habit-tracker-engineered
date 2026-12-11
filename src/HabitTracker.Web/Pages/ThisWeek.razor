@@ -42,6 +42,9 @@ else
         }
     </p>
 
+    @* Describes the name links without changing the name, which also labels each row's group of days. *@
+    <span id="history-link-description" class="visually-hidden">Opens history</span>
+
     <div class="week-grid">
         <div class="day-headers" aria-hidden="true">
             @foreach (var day in Tracker.DisplayedWeek)
@@ -65,7 +68,7 @@ else
                 var progress = Tracker.WeekProgressFor(habit);
                 <li class="week-row" @key="habit.Id">
                     <div class="row-heading">
-                        <h2 class="habit-name" id="@nameId"><a href="@HistoryLink.For(habit)">@habit.Name</a></h2>
+                        <h2 class="habit-name" id="@nameId"><a href="@HistoryLink.For(habit)" aria-describedby="history-link-description">@habit.Name</a></h2>
                         <span class="row-progress">@progress.Done of @progress.ActiveDays days</span>
                     </div>
                     <div class="cells" role="group" aria-labelledby="@nameId">

@@ -14,7 +14,10 @@ before it's done, or how the month on screen behaves when the date changes.
   each habit's name in the week grid. It isn't in the main nav, because it
   belongs to one habit. These were the product owner's choices. On Today the
   link sits beside the toggle rather than in it, because the whole row is
-  already the toggle button.
+  already the toggle button. In the week grid the name link is described as
+  "Opens history" with `aria-describedby`, because hidden text or an
+  `aria-label` would also rename the row's group of days, which is labelled by
+  the same heading.
 - An unknown id (a deleted habit or a bad link) shows "Habit not found" with a
   link to Today.
 - "X of Y days completed" counts active days up to and **including today**, done
@@ -22,7 +25,8 @@ before it's done, or how the month on screen behaves when the date changes.
   so the week and month counts read the same way.
 - The month on screen isn't in the URL. The page opens on the month of the
   displayed date and follows it (e.g. into a new month at midnight) until the
-  user steps to another month. Previous and Next keep it between the habit's
+  user steps to another month. Stepping back to the current month follows the
+  displayed date again. Previous and Next keep it between the habit's
   creation month and the current month (`HistoryMonths`). If the clock has gone
   back to before the creation month, only the current month is shown.
 - Previous and Next use `aria-disabled` rather than `disabled` at the ends of

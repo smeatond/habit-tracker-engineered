@@ -210,6 +210,19 @@ public class HistoryPageTests : BunitContext
     }
 
     [Fact]
+    public async Task Stepping_back_to_the_current_month_follows_today_again()
+    {
+        var cut = await RenderHistoryAsync(Friday20Nov);
+        Step(cut, "Previous month").Click();
+        Step(cut, "Next month").Click();
+
+        _time.SetMiddayOn(new DateOnly(2027, 1, 1));
+        _focusEvents.RaiseFocusRegained();
+
+        Assert.Equal("January 2027", MonthHeading(cut));
+    }
+
+    [Fact]
     public async Task An_unknown_habit_says_it_was_not_found()
     {
         await _store.SaveAsync(HabitLog.Empty.AddHabit("Read", Friday20Nov).Log);
