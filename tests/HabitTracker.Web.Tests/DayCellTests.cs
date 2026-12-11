@@ -4,21 +4,22 @@ using HabitTracker.Web.Components;
 
 namespace HabitTracker.Web.Tests;
 
-public class WeekCellTests : BunitContext
+public class DayCellTests : BunitContext
 {
     private static readonly DateOnly Wednesday = new(2026, 12, 2);
 
-    public WeekCellTests()
+    public DayCellTests()
     {
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-GB");
     }
 
-    private IRenderedComponent<WeekCell> RenderCell(DayState state, bool canToggle, bool isToday = false, Action? onToggle = null) =>
-        Render<WeekCell>(p => p
+    private IRenderedComponent<DayCell> RenderCell(DayState state, bool canToggle, bool isToday = false, Action? onToggle = null, bool showDayNumber = false) =>
+        Render<DayCell>(p => p
             .Add(c => c.Day, Wednesday)
             .Add(c => c.State, state)
             .Add(c => c.CanToggle, canToggle)
             .Add(c => c.IsToday, isToday)
+            .Add(c => c.ShowDayNumber, showDayNumber)
             .Add(c => c.OnToggle, onToggle ?? (() => { })));
 
     [Theory]
@@ -66,12 +67,34 @@ public class WeekCellTests : BunitContext
     [Theory]
     [InlineData(DayState.Future, "Wed 2 Dec, upcoming")]
     [InlineData(DayState.BeforeCreation, "Wed 2 Dec, before this habit was created")]
+    [InlineData(DayState.Completed, "Wed 2 Dec, done")]
+    [InlineData(DayState.Missed, "Wed 2 Dec, missed")]
     public void A_day_that_cannot_be_toggled_is_not_interactive_but_is_described(DayState state, string expectedText)
     {
         var cut = RenderCell(state, canToggle: false);
 
         Assert.Empty(cut.FindAll("button"));
         Assert.Equal(expectedText, cut.Find(".visually-hidden").TextContent);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Can_show_the_day_of_the_month_without_repeating_it_to_screen_readers(bool canToggle)
+    {
+        var cut = RenderCell(DayState.Missed, canToggle, showDayNumber: true);
+
+        var number = cut.Find(".day-number");
+        Assert.Equal("2", number.TextContent);
+        Assert.Equal("true", number.GetAttribute("aria-hidden"));
+    }
+
+    [Fact]
+    public void Hides_the_day_of_the_month_by_default()
+    {
+        var cut = RenderCell(DayState.Missed, canToggle: true);
+
+        Assert.Empty(cut.FindAll(".day-number"));
     }
 
     [Fact]

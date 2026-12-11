@@ -1,0 +1,129 @@
+@page "/habit/{Id:guid}"
+@implements IDisposable
+@inject HabitTrackerService Tracker
+
+@if (!Tracker.IsLoaded)
+{
+    <PageTitle>History · Habit Tracker</PageTitle>
+    <h1>History</h1>
+    <p class="loading" role="status">Loading your habits…</p>
+}
+else if (ShownHabit is not { } habit)
+{
+    <PageTitle>Habit not found · Habit Tracker</PageTitle>
+    <h1 tabindex="-1">Habit not found</h1>
+    <p>It may have been deleted. <a href="./">Go to Today</a></p>
+}
+else
+{
+    var months = Tracker.HistoryMonthsFor(habit);
+    var month = months.Clamp(_chosenMonth ?? Tracker.DisplayedDate);
+    var progress = Tracker.MonthProgressFor(habit, month);
+
+    <PageTitle>@habit.Name · History · Habit Tracker</PageTitle>
+
+    <header class="history-header">
+        <h1 tabindex="-1" @ref="_heading">@habit.Name</h1>
+        <p class="subtitle">History</p>
+    </header>
+
+    <StorageMessages LoadStatus="Tracker.LoadStatus" ChangesAreNotSaved="Tracker.ChangesAreNotSaved" Backups="Tracker.Backups" />
+
+    <DateChangeMessage Notice="Tracker.Notice" OnDismiss="DismissNoticeAsync" />
+
+    <section class="month" aria-labelledby="month-heading">
+        <div class="month-nav">
+            @* aria-disabled rather than disabled, so focus stays on the button at the first or last month. *@
+            <button type="button"
+                    class="month-step"
+                    aria-label="Previous month"
+                    aria-disabled="@(months.HasBefore(month) ? "false" : "true")"
+                    @onclick="() => Step(months, month, -1)">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+            <h2 id="month-heading" aria-live="polite">@month.ToString(DisplayFormats.MonthYear, CultureInfo.CurrentCulture)</h2>
+            <button type="button"
+                    class="month-step"
+                    aria-label="Next month"
+                    aria-disabled="@(months.HasAfter(month) ? "false" : "true")"
+                    @onclick="() => Step(months, month, 1)">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+        </div>
+
+        <p class="month-progress" role="status">@progress.Done of @progress.ActiveDays days completed</p>
+
+        <div class="day-headers" aria-hidden="true">
+            @foreach (var day in Week.DaysContaining(month))
+            {
+                <span>@day.ToString(DisplayFormats.DayName, CultureInfo.CurrentCulture)</span>
+            }
+        </div>
+
+        <div class="calendar" role="group" aria-labelledby="month-heading">
+            @for (var blank = 0; blank < Week.DaysSinceMonday(month); blank++)
+            {
+                <span class="blank" aria-hidden="true"></span>
+            }
+            @foreach (var day in Month.DaysContaining(month))
+            {
+                <DayCell @key="day"
+                         Day="day"
+                         State="Tracker.StateOn(habit, day)"
+                         CanToggle="Tracker.CanToggle(habit, day)"
+                         IsToday="day == Tracker.DisplayedDate"
+                         ShowDayNumber="true"
+                         OnToggle="() => Tracker.ToggleAsync(habit.Id, day)" />
+            }
+        </div>
+    </section>
+
+    <DayStateLegend />
+}
+
+@code {
+    private ElementReference _heading;
+    private Guid _shownId;
+
+    /// <summary>The month the user stepped to, or null to follow the displayed date (ADR-0010).</summary>
+    private DateOnly? _chosenMonth;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private Habit? ShownHabit => Tracker.Log.FindHabit(new HabitId(Id));
+
+    protected override async Task OnInitializedAsync()
+    {
+        Tracker.Changed += OnTrackerChanged;
+        await Tracker.InitializeAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Id != _shownId)
+        {
+            _shownId = Id;
+            _chosenMonth = null;
+        }
+    }
+
+    private void Step(HistoryMonths months, DateOnly month, int monthsToMove)
+    {
+        if (monthsToMove < 0 ? months.HasBefore(month) : months.HasAfter(month))
+        {
+            _chosenMonth = month.AddMonths(monthsToMove);
+        }
+    }
+
+    // The Dismiss button disappears, so move focus somewhere predictable instead of the top of the page.
+    private async Task DismissNoticeAsync()
+    {
+        Tracker.DismissNotice();
+        await _heading.FocusAsync();
+    }
+
+    private void OnTrackerChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Tracker.Changed -= OnTrackerChanged;
+}

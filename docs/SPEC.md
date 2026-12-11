@@ -122,7 +122,7 @@ charts beyond what's described below.
 - **AC3:** Future days and days before the habit's creation can't be toggled.
 - **AC4:** Given the date has changed since the week was drawn, when I tap a cell, then the tap applies to that cell's date if it's still in the editable window (judged against the real today), the view refreshes to the new today, and I see the same message as US-03 AC6, naming the tapped date ("Saved for Wed 2 Dec. It's now Mon 7 Dec." or the "not saved" version).
 
-> **Note:** Until slice 5 (History), backfill is only reachable for days in the current week. Editable days from the previous week can't be reached from the week view.
+> **Note:** Editable days from the previous week (or month) are backfilled from History (US-08 AC4).
 
 ## US-08: History
 **As a** user **I want to** look back over a habit's past **so that** I can see my long-term pattern.
