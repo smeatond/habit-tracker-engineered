@@ -145,4 +145,94 @@ public class HabitLogRestoreTests
         Assert.NotNull(log);
         Assert.Equal(AddHabitOutcome.Duplicate, log.AddHabit("READ", Today).Outcome);
     }
+
+    // US-11 AC11: pause periods
+
+    [Fact]
+    public void Valid_pauses_restore_in_order()
+    {
+        var pauses = new[]
+        {
+            new PausePeriod(Read.Id, Read.CreatedOn, Read.CreatedOn.AddDays(2)),
+            new PausePeriod(Read.Id, Today.AddDays(-3), null),
+        };
+
+        var log = HabitLog.TryRestore([Read], [], pauses);
+
+        Assert.NotNull(log);
+        Assert.Equal(pauses, log.PausesFor(Read.Id));
+        Assert.True(log.IsPaused(Read.Id));
+    }
+
+    [Fact]
+    public void Back_to_back_pauses_are_valid()
+    {
+        var pauses = new[]
+        {
+            new PausePeriod(Read.Id, Today.AddDays(-6), Today.AddDays(-4)),
+            new PausePeriod(Read.Id, Today.AddDays(-4), Today.AddDays(-2)),
+        };
+
+        Assert.NotNull(HabitLog.TryRestore([Read], [], pauses));
+    }
+
+    [Fact]
+    public void Pauses_of_different_habits_are_checked_separately()
+    {
+        var pauses = new[]
+        {
+            new PausePeriod(Read.Id, Today.AddDays(-6), Today.AddDays(-4)),
+            new PausePeriod(Walk.Id, Today.AddDays(-3), null),
+            new PausePeriod(Read.Id, Today.AddDays(-2), null),
+        };
+
+        Assert.NotNull(HabitLog.TryRestore([Read, Walk], [], pauses));
+    }
+
+    [Fact]
+    public void A_completion_on_a_paused_day_is_valid()
+    {
+        var log = HabitLog.TryRestore(
+            [Read], [new Completion(Read.Id, Today.AddDays(-1))], [new PausePeriod(Read.Id, Today.AddDays(-2), null)]);
+
+        Assert.NotNull(log);
+        Assert.True(log.IsCompleted(Read.Id, Today.AddDays(-1)));
+    }
+
+    [Fact]
+    public void Pause_dates_after_today_are_valid_because_the_clock_may_have_gone_back()
+    {
+        Assert.NotNull(HabitLog.TryRestore([Read], [], [new PausePeriod(Read.Id, Today.AddDays(2), Today.AddDays(5))]));
+    }
+
+    public static TheoryData<string, PausePeriod[]> InvalidPauses => new()
+    {
+        { "unknown habit", [new PausePeriod(HabitId.New(), Today, null)] },
+        { "starts before creation", [new PausePeriod(Read.Id, Read.CreatedOn.AddDays(-1), null)] },
+        { "ends on its start", [new PausePeriod(Read.Id, Today.AddDays(-2), Today.AddDays(-2))] },
+        { "ends before its start", [new PausePeriod(Read.Id, Today.AddDays(-2), Today.AddDays(-3))] },
+        {
+            "overlapping",
+            [new PausePeriod(Read.Id, Today.AddDays(-6), Today.AddDays(-3)), new PausePeriod(Read.Id, Today.AddDays(-4), null)]
+        },
+        {
+            "repeated",
+            [new PausePeriod(Read.Id, Today.AddDays(-6), Today.AddDays(-3)), new PausePeriod(Read.Id, Today.AddDays(-6), Today.AddDays(-3))]
+        },
+        {
+            "out of date order",
+            [new PausePeriod(Read.Id, Today.AddDays(-2), null), new PausePeriod(Read.Id, Today.AddDays(-6), Today.AddDays(-4))]
+        },
+        {
+            "open pause not last",
+            [new PausePeriod(Read.Id, Today.AddDays(-6), null), new PausePeriod(Read.Id, Today.AddDays(-2), Today.AddDays(-1))]
+        },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidPauses))]
+    public void Pauses_that_break_the_rules_make_the_data_corrupt(string reason, PausePeriod[] pauses)
+    {
+        Assert.True(HabitLog.TryRestore([Read], [], pauses) is null, reason);
+    }
 }

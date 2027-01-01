@@ -26,6 +26,10 @@ else
     <header class="history-header">
         <h1 tabindex="-1" @ref="_heading">@habit.Name</h1>
         <p class="subtitle">History</p>
+        @if (Tracker.IsPaused(habit))
+        {
+            <PausedLabel />
+        }
     </header>
 
     <StorageMessages LoadStatus="Tracker.LoadStatus" ChangesAreNotSaved="Tracker.ChangesAreNotSaved" Backups="Tracker.Backups" />

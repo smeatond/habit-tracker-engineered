@@ -268,7 +268,7 @@ public class LocalStorageHabitStoreTests
     [Fact]
     public async Task Data_from_a_newer_version_is_left_untouched_and_not_backed_up()
     {
-        const string newerData = """{"version":2,"somethingNew":true}""";
+        var newerData = $$"""{"version":{{HabitLogJson.CurrentVersion + 1}},"somethingNew":true}""";
 
         var result = await LoadStoredAsync(newerData);
 
@@ -282,7 +282,7 @@ public class LocalStorageHabitStoreTests
     [Fact]
     public async Task Nothing_is_saved_after_loading_data_from_a_newer_version()
     {
-        const string newerData = """{"version":2,"somethingNew":true}""";
+        var newerData = $$"""{"version":{{HabitLogJson.CurrentVersion + 1}},"somethingNew":true}""";
         _storage.Items[DataKey] = newerData;
         var store = CreateStore();
         await store.LoadAsync();

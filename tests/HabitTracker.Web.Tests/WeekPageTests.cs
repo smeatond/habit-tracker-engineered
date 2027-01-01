@@ -235,4 +235,42 @@ public class WeekPageTests : BunitContext
 
         Assert.Single(cut.FindComponents<StorageMessages>());
     }
+
+    // ---- Paused habits (US-11) ----
+
+    private async Task<IRenderedComponent<ThisWeek>> RenderWithReadPausedOnAsync(DateOnly pausedOn)
+    {
+        var log = HabitLog.Empty.AddHabit("Read", Monday.AddDays(-10)).Log;
+        log = log.Pause(log.Habits[0].Id, pausedOn);
+        await _store.SaveAsync(log);
+        return Render<ThisWeek>();
+    }
+
+    [Fact]
+    public async Task A_paused_habit_is_labelled_and_its_paused_days_are_shown_but_not_interactive()
+    {
+        var cut = await RenderWithReadPausedOnAsync(Wednesday);
+
+        var row = Row(cut, "Read");
+        Assert.Equal("Paused", row.QuerySelector(".paused-label")!.TextContent);
+        Assert.Equal(["Mon 30 Nov", "Tue 1 Dec"], row.QuerySelectorAll("button").Select(b => b.GetAttribute("aria-label")));
+        Assert.Contains(row.QuerySelectorAll(".visually-hidden"), d => d.TextContent == "Wed 2 Dec, paused");
+        Assert.Contains(row.QuerySelectorAll(".visually-hidden"), d => d.TextContent == "Thu 3 Dec, today, paused");
+    }
+
+    [Fact]
+    public async Task A_paused_habits_progress_leaves_out_its_paused_days()
+    {
+        var cut = await RenderWithReadPausedOnAsync(Wednesday);
+
+        Assert.Equal("0 of 2 days", Row(cut, "Read").QuerySelector(".row-progress")!.TextContent);
+    }
+
+    [Fact]
+    public async Task An_active_habit_has_no_paused_label()
+    {
+        var cut = await RenderWithHabitsCreatedOnAsync(Monday, "Read");
+
+        Assert.Empty(cut.FindAll(".paused-label"));
+    }
 }

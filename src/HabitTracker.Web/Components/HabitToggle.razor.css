@@ -21,6 +21,11 @@
 
 .habit-toggle:disabled {
     cursor: not-allowed;
+}
+
+/* Only these fade, so a "Paused" label keeps its contrast. */
+.habit-toggle:disabled .check,
+.habit-toggle:disabled .name {
     opacity: 0.6;
 }
 

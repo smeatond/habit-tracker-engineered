@@ -17,6 +17,8 @@
 
 <p class="delete-announcement visually-hidden" role="status">@_deleteAnnouncement</p>
 
+<p class="pause-announcement visually-hidden" role="status">@_pauseAnnouncement</p>
+
 @* Adding before the stored habits arrive would be overwritten by them, so the form waits too. *@
 @if (!Tracker.IsLoaded)
 {
@@ -45,12 +47,19 @@ else
                         <HabitToggle Name="@habit.Name"
                                      IsDone="Tracker.IsDone(habit)"
                                      IsEnabled="Tracker.CanToggle(habit)"
+                                     IsPaused="Tracker.IsPaused(habit)"
                                      Streak="Tracker.CanToggle(habit) ? Tracker.StatsFor(habit).CurrentStreak : null"
                                      OnToggle="() => Tracker.ToggleAsync(habit.Id)" />
                         <a class="history-link" href="@HistoryLink.For(habit)">History<span class="visually-hidden"> for @habit.Name</span></a>
                         @if (_isEditing)
                         {
-                            <DeleteHabitButton Name="@habit.Name" OnConfirm="() => DeleteAsync(habit)" />
+                            <div class="edit-actions">
+                                @* One button whose text changes, so focus stays on it (US-11 AC1). *@
+                                <button type="button" class="pause-toggle" @onclick="() => TogglePauseAsync(habit)">
+                                    @(Tracker.IsPaused(habit) ? "Resume" : "Pause")<span class="visually-hidden">@($" {habit.Name}")</span>
+                                </button>
+                                <DeleteHabitButton Name="@habit.Name" OnConfirm="() => DeleteAsync(habit)" />
+                            </div>
                         }
                     </li>
                 }
@@ -64,6 +73,7 @@ else
     private ElementReference _habitsHeading;
     private bool _isEditing;
     private string _deleteAnnouncement = "";
+    private string _pauseAnnouncement = "";
     private bool _focusAfterDelete;
 
     protected override async Task OnInitializedAsync()
@@ -90,6 +100,16 @@ else
         _deleteAnnouncement = $"Deleted “{habit.Name}”.";
         _isEditing = _isEditing && Tracker.Log.Habits.Count > 0;
         _focusAfterDelete = true;
+    }
+
+    private async Task TogglePauseAsync(Habit habit)
+    {
+        // As for deletes: empty the live region first, so a repeated message is spoken again.
+        _pauseAnnouncement = "";
+        await Task.Yield();
+        var wasPaused = Tracker.IsPaused(habit);
+        await (wasPaused ? Tracker.ResumeAsync(habit.Id) : Tracker.PauseAsync(habit.Id));
+        _pauseAnnouncement = wasPaused ? $"Resumed “{habit.Name}”." : $"Paused “{habit.Name}”.";
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

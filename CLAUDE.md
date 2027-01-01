@@ -108,8 +108,11 @@ docs/
   and derive today's local `DateOnly` from it, so tests can control the date.
 - **Streak** = consecutive completed days ending today, or ending yesterday if
   today isn't completed yet. An uncompleted today does not break the streak.
+  Paused days without a completion are skipped: they neither break nor extend it.
 - **Completion rate** = completed days ÷ active days before today, plus today
-  only if completed. Show "—" if the denominator is 0.
+  only if completed. Show "—" if the denominator is 0. Paused days without a
+  completion aren't active days (spec Decision 7).
+- Pausing or resuming a habit never changes its completions (US-11).
 - The week always starts on **Monday**. Hard-code it; never use
   `CultureInfo.FirstDayOfWeek`.
 - Culture affects display only. Stored and exported dates always use

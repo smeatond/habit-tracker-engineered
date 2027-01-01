@@ -8,4 +8,5 @@ public enum DayState
     TodayNotDone,
     Future,
     BeforeCreation,
+    Paused,
 }

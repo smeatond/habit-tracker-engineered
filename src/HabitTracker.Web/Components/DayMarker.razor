@@ -11,6 +11,9 @@
         case DayState.BeforeCreation:
             <svg viewBox="0 0 24 24" focusable="false"><path d="M8 12h8" /></svg>
             break;
+        case DayState.Paused:
+            <svg viewBox="0 0 24 24" focusable="false"><path d="M9 7v10M15 7v10" /></svg>
+            break;
     }
 </span>
 
@@ -24,6 +27,7 @@
         DayState.Missed => "missed",
         DayState.TodayNotDone => "not-done",
         DayState.Future => "future",
+        DayState.Paused => "paused",
         _ => "before-creation",
     };
 }

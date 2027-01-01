@@ -17,7 +17,7 @@ public class ImportFileReaderTests
         $$"""{"version":{{version}},"habits":{{habits}},"completions":{{completions}}}""";
 
     private static readonly string TwoHabits =
-        $$"""[{"id":"{{ReadId}}","name":"Read","createdOn":"2026-11-30"},{"id":"{{WalkId}}","name":"Walk","createdOn":"2026-12-01"}]""";
+        $$"""[{"id":"{{ReadId}}","name":"Read","createdOn":"2026-11-30","pauses":[]},{"id":"{{WalkId}}","name":"Walk","createdOn":"2026-12-01","pauses":[]}]""";
 
     private Task<ImportCheck> ReadAsync(string contents) => _reader.ReadAsync(new FakeBrowserFile("backup.json", contents));
 
@@ -77,11 +77,34 @@ public class ImportFileReaderTests
     [Fact]
     public async Task A_backup_that_breaks_the_data_rules_is_invalid()
     {
-        var duplicateNames = $$"""[{"id":"{{ReadId}}","name":"Read","createdOn":"2026-11-30"},{"id":"{{WalkId}}","name":"read","createdOn":"2026-12-01"}]""";
+        var duplicateNames = $$"""[{"id":"{{ReadId}}","name":"Read","createdOn":"2026-11-30","pauses":[]},{"id":"{{WalkId}}","name":"read","createdOn":"2026-12-01","pauses":[]}]""";
 
         var check = await ReadAsync(Backup(duplicateNames));
 
         Assert.Equal(ImportOutcome.Invalid, check.Outcome);
+    }
+
+    [Fact]
+    public async Task A_backup_with_pauses_that_break_the_data_rules_is_invalid()
+    {
+        var pauseBeforeCreation = $$"""[{"id":"{{ReadId}}","name":"Read","createdOn":"2026-11-30","pauses":[{"start":"2026-11-29","end":null}]}]""";
+
+        var check = await ReadAsync(Backup(pauseBeforeCreation));
+
+        Assert.Equal(ImportOutcome.Invalid, check.Outcome);
+    }
+
+    [Fact]
+    public async Task A_version_1_backup_is_migrated_on_import()
+    {
+        var version1Habits = $$"""[{"id":"{{ReadId}}","name":"Read","createdOn":"2026-11-30"}]""";
+
+        var check = await ReadAsync(Backup(version1Habits, $$"""[{"habitId":"{{ReadId}}","date":"2026-11-30"}]""", version: 1));
+
+        Assert.Equal(ImportOutcome.Ready, check.Outcome);
+        Assert.Equal(["Read"], check.Log.Habits.Select(h => h.Name));
+        Assert.Single(check.Log.Completions);
+        Assert.Empty(check.Log.Pauses);
     }
 
     [Fact]
