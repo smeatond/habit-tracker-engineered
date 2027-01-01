@@ -30,6 +30,11 @@ shape changes, which needs a migration (`CLAUDE.md` data rules, ADR-0012).
   resume on a pause's start day removes that pause (AC2). Pausing again on the
   day a habit was resumed reopens the earlier pause instead of adding a new
   period next to it, so the same history has one shape.
+- **Paused habits keep their streak on Today.** ADR-0011 shows every habit's
+  current streak on its Today row, and US-11 AC9 keeps the streak through a
+  pause, so a paused row shows it beside the "Paused" label, even though its
+  toggle is disabled. Only a habit that hasn't started yet (the clock went
+  back, US-03 AC7) shows no streak. The product owner chose this.
 - **Future days stay "future".** A day after today in an open pause shows as
   future, not paused: the habit may be resumed before then.
 - **Stored shape, version 2.** Each stored habit gets a required `pauses` list

@@ -61,6 +61,9 @@ public sealed class HabitTrackerService : IDisposable
 
     public bool IsPaused(Habit habit) => Log.IsPaused(habit.Id);
 
+    /// <summary>False only when the clock has gone back to before the habit was created (US-03 AC7).</summary>
+    public bool HasStarted(Habit habit) => habit.IsActiveOn(DisplayedDate);
+
     public bool CanToggle(Habit habit) => Log.CanToggle(habit, DisplayedDate, DisplayedDate);
 
     public bool CanToggle(Habit habit, DateOnly day) => Log.CanToggle(habit, day, DisplayedDate);

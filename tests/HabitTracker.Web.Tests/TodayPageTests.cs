@@ -443,7 +443,7 @@ public class TodayPageTests : BunitContext
     }
 
     [Fact]
-    public void Pausing_labels_the_habit_disables_its_toggle_and_leaves_it_out_of_progress()
+    public void Pausing_labels_the_habit_disables_its_toggle_keeps_its_streak_and_leaves_it_out_of_progress()
     {
         var cut = RenderWithHabits("Read", "Run");
         StartEditing(cut);
@@ -453,9 +453,26 @@ public class TodayPageTests : BunitContext
         var read = cut.FindAll(".habit-toggle").Single(b => b.TextContent.Contains("Read"));
         Assert.Equal("Paused", read.QuerySelector(".paused-label")!.TextContent);
         Assert.True(read.HasAttribute("disabled"));
-        Assert.Null(read.QuerySelector(".streak"));
+        Assert.Equal("0-day streak", read.QuerySelector(".streak")!.TextContent);
         Assert.Contains("0 of 1 done", cut.Find(".progress").TextContent);
         Assert.Equal(["Read", "Run"], cut.FindAll(".habit-toggle .name").Select(n => n.TextContent));
+    }
+
+    [Fact]
+    public void A_paused_habit_keeps_showing_the_streak_it_had_when_paused()
+    {
+        // ADR-0011: every started habit's row shows its streak; US-11 AC9 keeps it through a pause.
+        var cut = RenderWithHabits("Read");
+        Tap(cut, "Read");
+        StartEditing(cut);
+
+        PauseButton(cut, "Read").Click();
+        _time.SetMiddayOn(Friday);
+        _focusEvents.RaiseFocusRegained();
+
+        var read = cut.Find(".habit-toggle");
+        Assert.Equal("1-day streak", read.QuerySelector(".streak")!.TextContent);
+        Assert.Equal(read.QuerySelector(".streak")!.Id, read.GetAttribute("aria-describedby"));
     }
 
     [Fact]

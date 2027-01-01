@@ -48,7 +48,7 @@ else
                                      IsDone="Tracker.IsDone(habit)"
                                      IsEnabled="Tracker.CanToggle(habit)"
                                      IsPaused="Tracker.IsPaused(habit)"
-                                     Streak="Tracker.CanToggle(habit) ? Tracker.StatsFor(habit).CurrentStreak : null"
+                                     Streak="Tracker.HasStarted(habit) ? Tracker.StatsFor(habit).CurrentStreak : null"
                                      OnToggle="() => Tracker.ToggleAsync(habit.Id)" />
                         <a class="history-link" href="@HistoryLink.For(habit)">History<span class="visually-hidden"> for @habit.Name</span></a>
                         @if (_isEditing)
