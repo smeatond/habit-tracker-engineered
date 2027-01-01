@@ -14,7 +14,8 @@ desktop, with no backend and $0 ongoing cost.
 | Today | The current local date. Re-checked when the app regains focus or the user interacts. |
 | Week | Monday to Sunday. |
 | Editable window | Today and the 7 days before it. Days in this window can be toggled. |
-| Active day | A day on or after the habit's creation date and not in the future. |
+| Active day | A day on or after the habit's creation date, not in the future, and not a paused day without a completion. |
+| Paused day | A day inside one of the habit's pause periods: from the day it was paused up to, but not including, the day it was resumed (or every day from the pause on, while it's still paused). |
 | Completed day | A day with a recorded completion for that habit. |
 | Missed day | An active day before today with no completion. Today is never "missed". |
 
@@ -22,9 +23,10 @@ desktop, with no backend and $0 ongoing cost.
 1. ✅ The week starts on **Monday**.
 2. ✅ Habit names must be **unique** (case-insensitive, ignoring surrounding spaces).
 3. ✅ You **can't** mark days before a habit was created, even inside the editable window. A habit's history starts on its creation date.
-4. ✅ Deleting a habit is **permanent** (confirmation, no undo, no archive).
+4. ✅ Deleting a habit is **permanent** (confirmation, no undo, no archive). Pausing (US-11) isn't an archive: a paused habit stays in every view and its history is kept.
 5. ✅ Today counts toward the completion rate **only once it's completed** (same as the streak rule).
 6. ✅ Renaming habits, reordering, reminders, habits that aren't daily, and sync are **out of scope** for v1.
+7. ✅ A paused day without a completion **isn't an active day**: it doesn't count toward any "X of Y", percentage or completion rate, and it neither breaks nor extends a streak. A completion recorded on a paused day is kept and counts as normal.
 
 ## Out of scope (v1)
 Accounts, sync between devices, notifications/reminders, habits that aren't daily
@@ -43,6 +45,7 @@ charts beyond what's described below.
 | 5 | US-08 History |
 | 6 | US-09 Statistics |
 | 7 | US-10 Export and import |
+| 8 | US-11 Pause and resume a habit |
 
 ---
 
@@ -156,6 +159,30 @@ For each habit, show:
 - **AC4:** Given the backup is from an older data version, then it's migrated on import.
 - **AC5:** The settings area tells me plainly that data is stored only in this browser on this device, and recommends exporting regularly.
 - **AC6:** Given corrupt-data backups exist (US-04 AC7), then I can delete them (with confirmation), after which the US-04 AC3 message no longer shows.
+
+---
+
+## US-11: Pause and resume a habit
+**As a** user **I want to** pause a habit for a while **so that** days I'm not doing it on purpose don't count as missed, and I keep its history.
+
+- **AC1:** In Edit mode (US-05 AC5), each active habit has a "Pause" button next to Delete, and each paused habit has "Resume" instead. Screen readers hear the habit's name with it ("Pause Read"). No confirmation is needed, since it's easy to undo. After the tap, "Paused "Read"." or "Resumed "Read"." is announced politely and focus stays on the same button, which now shows the other action.
+- **AC2:** Pausing and resuming take effect on today (the current date, even if the screen still shows an earlier date; the view then refreshes to the new today, as in US-01 AC6). A habit paused on Mon and resumed on Thu has Mon, Tue and Wed as paused days; Thu is active again. Pausing and resuming on the same day leaves no pause period, so nothing changes.
+- **AC3:** Pausing or resuming never adds, removes or changes a completion. A habit can be paused and resumed any number of times; each pause is kept as its own period.
+- **AC4:** A paused habit stays in every view, in creation order (US-02 AC4), and shows a visible "Paused" label (text, not colour alone) while it's paused.
+- **AC5:** Paused days can't be toggled anywhere (Today, Week or History), even inside the editable window. This includes un-ticking a completion made before the pause; resume the habit to change it. Days before the pause that are still in the editable window can be toggled as normal (US-07).
+- **AC6:** Given the date shown has changed since the view was drawn (US-03 AC6, US-07 AC4), when I tap a day that is a paused day, then the tap isn't saved, the view refreshes to the new today, and I see the "not saved" message.
+- **AC7:** In the week grid and the History calendar, a paused day without a completion shows a new "paused" state, distinguishable from the other states without colour (US-06 AC2). A paused day with a completion shows as completed.
+- **AC8:** Counts and stats use active days (Decision 7), so paused days without a completion are left out of: the Today "X of Y done" (US-02 AC3; a habit paused today counts only if today is completed), the week's "X of Y" and overall percentage (US-06 AC3–4), each month's "X of Y days completed" (US-08 AC3) and the completion rate (US-09 AC3).
+    - Created 14 days ago (today is day 15), paused for 5 of the previous 14 days with no completions, 6 of the other 9 days completed, today not done → 6/9 = 67%.
+    - Paused since before this week started and still paused, nothing completed this week → the week shows "0 of 0" for that habit, and it adds nothing to the overall percentage.
+- **AC9:** Streaks skip paused days without a completion: they neither break nor extend a streak (US-09 AC1–2). Counting back from today, an uncompleted today is skipped (as now), paused days are skipped, completed days are counted, and the first missed day ends the streak.
+    - Completed Mon–Fri, paused Sat–Tue, resumed Wed, completed Wed and Thu, today Fri (not done) → current streak 7.
+    - Completed Mon–Thu, paused since Fri and still paused, today Sun → current streak 4.
+    - Completed Mon–Wed, missed Thu, paused Fri–Sun, resumed Mon, completed Mon, today Tue (not done) → current streak 1; longest streak 3.
+- **AC10:** Pause periods are saved immediately (US-04 AC2), included in Export, and restored by Import (US-10). The stored data version goes up by one; data and backups from the previous version are migrated with no pause periods.
+- **AC11:** "Corrupt" (US-04 AC6) and "invalid" (US-10 AC3) also cover pause periods that break the rules: dates that aren't `yyyy-MM-dd`, a start before the habit's creation date, an end on or before its start, periods that overlap or aren't in date order, or a period with no end that isn't the habit's last one. Completions on paused days and pause dates later than today are **not** corrupt (the device clock may have gone back, US-03 AC7).
+- **AC12:** Given the device's clock has gone back to before the start of the habit's latest pause period (or the end of it, for a habit that's been resumed), then a new pause or resume is dated that day instead of today, so periods never overlap. A resume dated on a pause's start day removes that pause (AC2).
+- **AC13:** Deleting a paused habit works as in US-05 and removes its pause periods with it.
 
 ---
 

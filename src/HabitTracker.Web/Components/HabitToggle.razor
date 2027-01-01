@@ -13,6 +13,10 @@
         }
     </span>
     <span class="name">@Name</span>
+    @if (IsPaused)
+    {
+        <PausedLabel />
+    }
     @* Hidden from the name and given as the description instead, so the button's name doesn't change when it's pressed. *@
     @if (Streak is { } streak)
     {
@@ -29,6 +33,9 @@
 
     [Parameter]
     public bool IsEnabled { get; set; } = true;
+
+    [Parameter]
+    public bool IsPaused { get; set; }
 
     [Parameter]
     public EventCallback OnToggle { get; set; }

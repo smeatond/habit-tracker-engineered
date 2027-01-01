@@ -69,6 +69,10 @@ else
                 <li class="week-row" @key="habit.Id">
                     <div class="row-heading">
                         <h2 class="habit-name" id="@nameId"><a href="@HistoryLink.For(habit)" aria-describedby="history-link-description">@habit.Name</a></h2>
+                        @if (Tracker.IsPaused(habit))
+                        {
+                            <PausedLabel />
+                        }
                         <span class="row-progress">@progress.Done of @progress.ActiveDays days</span>
                     </div>
                     <div class="cells" role="group" aria-labelledby="@nameId">

@@ -328,4 +328,88 @@ public class HabitTrackerServiceTests
         Assert.Null(_service.Notice);
         Assert.Equal(Friday.AddDays(1), _service.DisplayedDate);
     }
+
+    // ---- Pause and resume (US-11) ----
+
+    [Fact]
+    public async Task Pausing_saves_the_pause_and_stops_today_being_toggled()
+    {
+        var read = await AddHabitAsync("Read");
+
+        await _service.PauseAsync(read.Id);
+
+        Assert.True(_service.IsPaused(read));
+        Assert.False(_service.CanToggle(read));
+        Assert.Equal(new DailyProgress(0, 0), _service.Progress);
+        Assert.True((await _store.LoadAsync()).Log.IsPaused(read.Id));
+    }
+
+    [Fact]
+    public async Task Resuming_saves_and_today_can_be_toggled_again()
+    {
+        var read = await AddHabitAsync("Read");
+        await _service.PauseAsync(read.Id);
+        _time.SetMiddayOn(Friday);
+
+        await _service.ResumeAsync(read.Id);
+
+        Assert.False(_service.IsPaused(read));
+        Assert.True(_service.CanToggle(read));
+        var saved = (await _store.LoadAsync()).Log;
+        Assert.Equal([new PausePeriod(read.Id, Thursday, Friday)], saved.PausesFor(read.Id));
+    }
+
+    [Fact]
+    public async Task Pausing_after_midnight_is_dated_today_and_refreshes_the_screen()
+    {
+        var read = await AddHabitAsync("Read");
+        _time.SetMiddayOn(Friday);
+
+        await _service.PauseAsync(read.Id);
+
+        Assert.Equal(Friday, _service.DisplayedDate);
+        Assert.Equal([new PausePeriod(read.Id, Friday, null)], _service.Log.PausesFor(read.Id));
+        Assert.True(_service.CanToggle(read, Thursday));
+    }
+
+    [Fact]
+    public async Task Pausing_clears_the_date_change_notice()
+    {
+        var read = await AddHabitAsync("Read");
+        _time.SetMiddayOn(Friday);
+        await _service.ToggleAsync(read.Id);
+        Assert.NotNull(_service.Notice);
+
+        await _service.PauseAsync(read.Id);
+
+        Assert.Null(_service.Notice);
+    }
+
+    [Fact]
+    public async Task Pausing_and_resuming_raise_changed()
+    {
+        var read = await AddHabitAsync("Read");
+        var changes = 0;
+        _service.Changed += () => changes++;
+
+        await _service.PauseAsync(read.Id);
+        await _service.ResumeAsync(read.Id);
+
+        Assert.Equal(2, changes);
+    }
+
+    [Fact]
+    public async Task Pausing_a_paused_habit_does_not_save_again()
+    {
+        var store = new FakeHabitStore();
+        var service = new HabitTrackerService(store, _time, _focusEvents);
+        await service.AddHabitAsync("Read");
+        var read = service.Log.Habits[0];
+        await service.PauseAsync(read.Id);
+        var saves = store.SaveAttempts;
+
+        await service.PauseAsync(read.Id);
+
+        Assert.Equal(saves, store.SaveAttempts);
+    }
 }

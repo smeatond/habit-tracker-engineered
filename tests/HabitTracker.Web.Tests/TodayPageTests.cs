@@ -423,4 +423,96 @@ public class TodayPageTests : BunitContext
         cut.WaitForAssertion(() => Assert.True(cut.Find(".habit-toggle").HasAttribute("disabled")));
         Assert.Empty(cut.FindAll(".habit-toggle .streak"));
     }
+
+    // ---- Pause and resume (US-11) ----
+
+    private static AngleSharp.Dom.IElement PauseButton(IRenderedComponent<Today> cut, string habitName) =>
+        cut.FindAll("button.pause-toggle").Single(b => b.TextContent.Trim().EndsWith($" {habitName}", StringComparison.Ordinal));
+
+    [Fact]
+    public void Pause_buttons_name_their_habit_and_are_shown_only_while_editing()
+    {
+        var cut = RenderWithHabits("Read", "Run");
+
+        Assert.Empty(cut.FindAll("button.pause-toggle"));
+
+        StartEditing(cut);
+
+        Assert.Equal(["Pause Read", "Pause Run"], cut.FindAll("button.pause-toggle").Select(b => b.TextContent.Trim()));
+        Assert.Equal(" Read", cut.Find("button.pause-toggle .visually-hidden").TextContent);
+    }
+
+    [Fact]
+    public void Pausing_labels_the_habit_disables_its_toggle_keeps_its_streak_and_leaves_it_out_of_progress()
+    {
+        var cut = RenderWithHabits("Read", "Run");
+        StartEditing(cut);
+
+        PauseButton(cut, "Read").Click();
+
+        var read = cut.FindAll(".habit-toggle").Single(b => b.TextContent.Contains("Read"));
+        Assert.Equal("Paused", read.QuerySelector(".paused-label")!.TextContent);
+        Assert.True(read.HasAttribute("disabled"));
+        Assert.Equal("0-day streak", read.QuerySelector(".streak")!.TextContent);
+        Assert.Contains("0 of 1 done", cut.Find(".progress").TextContent);
+        Assert.Equal(["Read", "Run"], cut.FindAll(".habit-toggle .name").Select(n => n.TextContent));
+    }
+
+    [Fact]
+    public void A_paused_habit_keeps_showing_the_streak_it_had_when_paused()
+    {
+        // ADR-0011: every started habit's row shows its streak; US-11 AC9 keeps it through a pause.
+        var cut = RenderWithHabits("Read");
+        Tap(cut, "Read");
+        StartEditing(cut);
+
+        PauseButton(cut, "Read").Click();
+        _time.SetMiddayOn(Friday);
+        _focusEvents.RaiseFocusRegained();
+
+        var read = cut.Find(".habit-toggle");
+        Assert.Equal("1-day streak", read.QuerySelector(".streak")!.TextContent);
+        Assert.Equal(read.QuerySelector(".streak")!.Id, read.GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public void Pausing_is_announced_and_the_same_button_then_offers_resume()
+    {
+        var cut = RenderWithHabits("Read");
+        StartEditing(cut);
+
+        PauseButton(cut, "Read").Click();
+
+        Assert.Equal("Paused \u201cRead\u201d.", cut.Find(".pause-announcement[role=status]").TextContent);
+        Assert.Equal("Resume Read", Assert.Single(cut.FindAll("button.pause-toggle")).TextContent.Trim());
+        // Nothing moves focus: it stays on the button, which Blazor updates in place.
+        Assert.DoesNotContain(JSInterop.Invocations, i => i.Identifier.Contains("focus", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Resuming_is_announced_and_the_habit_can_be_ticked_again()
+    {
+        var cut = RenderWithHabits("Read");
+        StartEditing(cut);
+        PauseButton(cut, "Read").Click();
+
+        PauseButton(cut, "Read").Click();
+
+        Assert.Equal("Resumed \u201cRead\u201d.", cut.Find(".pause-announcement").TextContent);
+        Assert.Empty(cut.FindAll(".paused-label"));
+        Tap(cut, "Read");
+        Assert.Equal("true", cut.Find(".habit-toggle").GetAttribute("aria-pressed"));
+    }
+
+    [Fact]
+    public void A_paused_habit_stays_paused_after_a_reload()
+    {
+        var cut = RenderWithHabits("Read");
+        StartEditing(cut);
+        PauseButton(cut, "Read").Click();
+
+        var reloaded = Render<Today>();
+
+        Assert.Single(reloaded.FindAll(".habit-toggle .paused-label"));
+    }
 }

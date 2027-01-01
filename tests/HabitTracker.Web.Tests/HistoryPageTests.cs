@@ -310,4 +310,29 @@ public class HistoryPageTests : BunitContext
         Assert.Equal("0 days", Stat(cut, "Current streak"));
         Assert.Equal("0", Stat(cut, "Total completions"));
     }
+
+    // ---- Paused habits (US-11) ----
+
+    [Fact]
+    public async Task A_paused_habit_is_labelled_and_its_paused_days_are_described()
+    {
+        var log = HabitLog.Empty.AddHabit("Read", Friday20Nov).Log;
+        log = log.Pause(log.Habits[0].Id, new DateOnly(2026, 12, 2));
+        await _store.SaveAsync(log);
+
+        var cut = Render<HabitHistory>(p => p.Add(c => c.Id, log.Habits[0].Id.Value));
+
+        Assert.Equal("Paused", cut.Find(".history-header .paused-label").TextContent);
+        Assert.Equal(["Tue 1 Dec"], ButtonLabels(cut));
+        Assert.Contains(cut.FindAll(".calendar .visually-hidden"), d => d.TextContent == "Wed 2 Dec, paused");
+        Assert.Equal("0 of 1 day completed", cut.Find(".month-progress").TextContent);
+    }
+
+    [Fact]
+    public async Task An_active_habit_has_no_paused_label()
+    {
+        var cut = await RenderHistoryAsync(Friday20Nov);
+
+        Assert.Empty(cut.FindAll(".paused-label"));
+    }
 }

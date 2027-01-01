@@ -69,6 +69,7 @@ public class DayCellTests : BunitContext
     [InlineData(DayState.BeforeCreation, "Wed 2 Dec, before this habit was created")]
     [InlineData(DayState.Completed, "Wed 2 Dec, done")]
     [InlineData(DayState.Missed, "Wed 2 Dec, missed")]
+    [InlineData(DayState.Paused, "Wed 2 Dec, paused")]
     public void A_day_that_cannot_be_toggled_is_not_interactive_but_is_described(DayState state, string expectedText)
     {
         var cut = RenderCell(state, canToggle: false);
@@ -101,7 +102,7 @@ public class DayCellTests : BunitContext
     public void Each_state_has_its_own_visual_marker_not_just_a_colour()
     {
         var markers = Enum.GetValues<DayState>()
-            .Select(state => RenderCell(state, canToggle: state is not (DayState.Future or DayState.BeforeCreation)))
+            .Select(state => RenderCell(state, canToggle: state is not (DayState.Future or DayState.BeforeCreation or DayState.Paused)))
             .Select(cut => cut.Find("[aria-hidden=true]").OuterHtml)
             .ToList();
 

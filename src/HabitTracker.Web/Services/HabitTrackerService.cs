@@ -59,7 +59,12 @@ public sealed class HabitTrackerService : IDisposable
 
     public bool IsDone(Habit habit) => Log.IsCompleted(habit.Id, DisplayedDate);
 
-    public bool CanToggle(Habit habit) => habit.IsActiveOn(DisplayedDate);
+    public bool IsPaused(Habit habit) => Log.IsPaused(habit.Id);
+
+    /// <summary>False only when the clock has gone back to before the habit was created (US-03 AC7).</summary>
+    public bool HasStarted(Habit habit) => habit.IsActiveOn(DisplayedDate);
+
+    public bool CanToggle(Habit habit) => Log.CanToggle(habit, DisplayedDate, DisplayedDate);
 
     public bool CanToggle(Habit habit, DateOnly day) => Log.CanToggle(habit, day, DisplayedDate);
 
@@ -138,6 +143,12 @@ public sealed class HabitTrackerService : IDisposable
         Changed?.Invoke();
     }
 
+    /// <summary>Pauses the habit from today (US-11 AC2). Pausing a paused habit, e.g. from a double tap, does nothing.</summary>
+    public Task PauseAsync(HabitId habitId) => ChangeFromTodayAsync((log, today) => log.Pause(habitId, today));
+
+    /// <summary>Resumes the habit from today (US-11 AC2). Resuming an active habit does nothing.</summary>
+    public Task ResumeAsync(HabitId habitId) => ChangeFromTodayAsync((log, today) => log.Resume(habitId, today));
+
     /// <summary>Replaces all habits and completions with a checked backup (US-10 AC2).</summary>
     public async Task ImportAsync(HabitLog log)
     {
@@ -191,6 +202,23 @@ public sealed class HabitTrackerService : IDisposable
         ChangesAreNotSaved = !result.CanSave;
         IsLoaded = true;
         await _focusEvents.StartAsync();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Applies a change dated by the real today, then refreshes to it, as adding a habit does (US-01 AC6).</summary>
+    private async Task ChangeFromTodayAsync(Func<HabitLog, DateOnly, HabitLog> change)
+    {
+        Notice = null;
+        var today = _timeProvider.GetLocalToday();
+        DisplayedDate = today;
+
+        var log = change(Log, today);
+        if (!ReferenceEquals(log, Log))
+        {
+            Log = log;
+            await SaveAsync();
+        }
+
         Changed?.Invoke();
     }
 
